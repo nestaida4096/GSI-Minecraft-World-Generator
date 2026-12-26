@@ -29,12 +29,12 @@ public final class ProjectedMosaicResampler {
             throw new IllegalArgumentException("Mosaic dimensions do not match tile range");
 
         double[][] corners = {
-                project(projection, lon(range.minX() * (double)mosaic.tileWidth(), range.zoom()),
+                project(projection, lon(range.minX() * (double)mosaic.tileWidth(), range.zoom(), mosaic.tileWidth()),
+                        lat(range.minY() * (double)mosaic.tileHeight(), range.zoom(), mosaic.tileHeight())),
+                project(projection, lon((range.maxX()+1.0)*mosaic.tileWidth(), range.zoom(), mosaic.tileWidth()),
                         lat(range.minY() * (double)mosaic.tileHeight(), range.zoom())),
-                project(projection, lon((range.maxX()+1.0)*mosaic.tileWidth(), range.zoom()),
-                        lat(range.minY() * (double)mosaic.tileHeight(), range.zoom())),
                 project(projection, lon(range.minX() * (double)mosaic.tileWidth(), range.zoom()),
-                        lat((range.maxY()+1.0)*mosaic.tileHeight(), range.zoom())),
+                        lat((range.maxY()+1.0)*mosaic.tileHeight(), range.zoom(), mosaic.tileHeight())),
                 project(projection, lon((range.maxX()+1.0)*mosaic.tileWidth(), range.zoom()),
                         lat((range.maxY()+1.0)*mosaic.tileHeight(), range.zoom()))
         };
@@ -73,11 +73,11 @@ public final class ProjectedMosaicResampler {
             throw new IllegalArgumentException("Projected raster dimension outside safe range: " + value);
         return (int)value;
     }
-    private static double lon(double globalPixelX, int zoom) {
-        return globalPixelX / (256.0 * (1L << zoom)) * 360.0 - 180.0;
+    private static double lon(double globalPixelX, int zoom, int tileSize) {
+        return globalPixelX / (tileSize * (double)(1L << zoom)) * 360.0 - 180.0;
     }
-    private static double lat(double globalPixelY, int zoom) {
-        double n = Math.PI - 2.0 * Math.PI * globalPixelY / (256.0 * (1L << zoom));
+    private static double lat(double globalPixelY, int zoom, int tileSize) {
+        double n = Math.PI - 2.0 * Math.PI * globalPixelY / (tileSize * (double)(1L << zoom));
         return Math.toDegrees(Math.atan(Math.sinh(n)));
     }
     private static double mercatorY(double latitude, int zoom) {
