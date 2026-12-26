@@ -79,6 +79,10 @@ public final class AnvilWorldExporter {
         document.put("maxYExclusive", settings.maxYExclusive());
         document.put("horizontalScale", "1 block = 1 metre");
         document.put("verticalScale", "1 block = 1 metre");
+        document.put("seaLevelMinecraftY", 0);
+        document.put("elevationDatum", "Y=0 equals elevation 0 metres");
+        document.put("heightExpansionModRequired", true);
+        document.put("heightExpansionModNote", "A Minecraft Java 1.21.1-compatible world-height expansion mod is required when the exported Y range exceeds vanilla limits. Loading without a compatible mod is unsupported.");
         document.put("generatedAt", Instant.now().toString());
         document.put("source", metadata);
         var mapper = new ObjectMapper().findAndRegisterModules().enable(SerializationFeature.INDENT_OUTPUT);
