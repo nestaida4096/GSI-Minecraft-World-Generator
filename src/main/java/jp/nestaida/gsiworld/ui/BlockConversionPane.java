@@ -141,8 +141,8 @@ public final class BlockConversionPane extends BorderPane {
         if (activeTask != null && activeTask.isRunning()) activeTask.cancel();
         BlockPalette palette = currentPalette();
         String target = version.getValue();
-        var registry = MinecraftBlockRegistry.java1_21_1Starter();
-        if (!registry.minecraftVersion().equals(target)) {
+        var registry = registries.get(target);
+        if (registry == null) {
             status.setText("このバージョン用のブロックレジストリは未登録です: " + target);
             return;
         }
