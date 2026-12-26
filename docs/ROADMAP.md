@@ -268,20 +268,40 @@ Phase 1〜5 の機能を単一の GUI ワークスペースから操作でき、
 
 ---
 
-## 実装進捗（2026-12-26）
+## 実装進捗（2026-12-26・最新状態）
 
-- Phase 1: XYZ取得、キャッシュ、モザイク、投影・行ストリーミングの基盤を実装中。既知点精度・地上画素寸法・縮尺係数の検証が残る。
-- Phase 2: CIE Lab パレット変換、ディザリング、Minecraft 1.21.1 の初期ブロック状態レジストリ、JSON レジストリ取込、投影ラスタからブロック行へのストリーミング API、JavaFX プレビューを実装。完全な公式レジストリ生成と品質評価は未完了。進捗管理: [Issue #7](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/issues/7)。
-- Phase 3: 型付きレイヤー、編集 API、Y 範囲・重複・隙間・岩盤・地図面・ブロック状態の検証、Minecraft バージョン付き JSON プリセットを実装。GUI 編集と断面プレビューは未完了。進捗管理: [Issue #8](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/issues/8)。
-- Phase 4: Minecraft Java Edition のワールド出力は未着手。
-- Phase 5: 建物は外観のみ（内部空洞）、建物 / 道路 / 鉄道は個別 ON/OFF、X:Y:Z=1:1:1 を仕様化。Minecraft の高さ制限は標高基準 + Y オフセットで対応し、範囲超過時は縮尺変更せず生成を停止する。実装は未着手。進捗管理: [Issue #9](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/issues/9)。
-- Phase 6: JavaFX のモダンな統合 GUI を仕様化。実装は未着手。進捗管理: [Issue #10](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/issues/10)。
-- 今回の作業では 1 km × 1 km / 100万セルの性能・容量試験を実施しない。
-- Phase 1〜3 は未完了。Minecraft ワールド出力と実ゲームでの読み込み検証は未着手。
+### Phase 1 — 地図取得・地理座標基盤
+- XYZ タイル座標、GSI タイル取得、条件付き HTTP キャッシュ、再試行、キャンセル、モザイク、投影・行単位再サンプリングを実装。
+- 残り: 既知点の精度評価、投影縮尺係数・地上画素寸法の評価、全データ種別の利用条件と出典の確認、地図取得 GUI。
 
-### 追加実装状況（2026-12-26・Phase 5 / 6 着手）
-- Phase 5: 建物 footprint と外周壁・屋根を生成する hollow shell rasterizer、建物 / 道路 / 鉄道の独立 ON/OFF 設定、道路・鉄道中心線の幅員ラスタライズ、欠損標高を明示する ElevationSample、DEM サンプルから地形列をストリーミング生成する TerrainLayer、標高基準 + Y オフセットによる 1 m : 1 block の垂直マッピングを追加。
-- 高さ制限: オフセット変更で収まるケースと、地形の垂直範囲自体がワールド高さを超えオフセットでは解決不能なケースを区別。後者は対象範囲の縮小または別のワールド形式が必要であり、Y 縮尺圧縮は行わない。
-- Phase 6: JavaFX のモダンなワークスペース、ブロック変換 / レイヤー構成 / 地形・オブジェクト設定のナビゲーション、レイヤー編集・断面プレビュー、標高範囲診断 UI を追加。
-- 直近の確定 CI: Actions #104、#105、#119 成功。新しい DEM / 垂直範囲関連の Actions #120〜#122 は実行中。失敗した過去の実行 #110〜#118 は修正前のコミットに対する結果を含むため、最新コミットの判定には使わない。
-- Phase 5 の DEM 実データ取得、建物 / 道路 / 鉄道の実データ属性変換、Phase 4 ワールド出力との接続、Phase 6 の全工程統合・設定永続化・起動スモークテストは未完了。
+### Phase 2 — 1:1 グリッド・ブロック変換
+- CIE Lab パレット変換、ディザリング、Natural / Custom、JSON パレット/レジストリ、ブロック行ストリーミング、画像プレビューを実装。
+- 残り: 完全な公式バージョン別ブロック状態レジストリ、色・ディザリング品質評価、プレビューと実出力の設定共有。
+
+### Phase 3 — レイヤーエンジン
+- 型付きレイヤー、Y 範囲・重複・隙間・岩盤/地図面の検証、JSON プリセット、レイヤー編集 GUI と断面プレビューを実装。
+- 残り: 既定構成とユーザー設定のマージ、出力器への完全統合、端点・無効化・再読み込みの統合テスト。
+
+### Phase 4 — Java Edition ワールド出力
+- Minecraft Java 1.21.1 / DataVersion 3955 向けの初期 Anvil region、NBT、level.dat 出力器を実装。
+- 地図ブロック行と下層レイヤーを接続する RasterWorldBlockSource、地理参照・出典・標高基準・Y オフセットを保存する gsi-world.json を実装。
+- Actions #127 で Linux/Windows のビルド・テスト・配布 ZIP アップロードが成功。
+- 残り: 複数 region/境界/負座標/空チャンク/パレット境界の追加テスト、生成ワールドの Minecraft 1.21.1 実ロード・保存・再起動検証、GUI 出力統合。Issue [#11](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/issues/11)。
+
+### Phase 5 — 地形・地物
+- DEM 欠損サンプルモデル、1:1 標高→Y マッピング、地形列生成、外観のみで内部空洞の建物、道路/鉄道の幅員ラスタライズ、個別 ON/OFF、高さ範囲診断を実装。
+- 残り: DEM の実取得と形式解析、建物/道路/鉄道の実データ取得・属性変換・利用条件管理、地形/地物の複合出力、橋梁/トンネル/交差部の扱い、タイル境界検証。Issue [#9](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/issues/9)。
+
+### Phase 6 — モダン GUI
+- JavaFX ワークスペース、ブロック変換、レイヤー構成、地形・オブジェクト設定の各ビューを実装。
+- 残り: 工程間のプロジェクト状態共有、地図取得・ワールド出力画面、進捗/キャンセル/ログ、設定永続化、アクセシビリティと起動スモークテスト。Issue [#10](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/issues/10)。
+
+### CI 配布
+- `main` への push と手動実行で Windows / Linux の `distZip`、テストレポートを Actions artifacts に保存。
+- 配布 ZIP は30日、テストレポートは14日保持。
+- 最新の成功実行: [Actions #127](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/actions/runs/51945791973)。
+
+### 保留している検証
+- 1 km × 1 km / 100万セルの性能・容量試験は、今回の対象外として未実施。
+- Minecraft 本体の起動・ロード・保存・再起動検証は未実施。CI の NBT/Anvil 構造テスト成功を実ゲーム互換性の完了とは扱わない。
+- いずれの Phase も、上記の残作業と完了条件が解消するまでは完了扱いにしない。
