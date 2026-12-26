@@ -12,6 +12,14 @@ public final class LayerStackPresetCodec {
         if(stack==null||path==null)throw new IllegalArgumentException("Stack and path are required");
         MAPPER.writerWithDefaultPrettyPrinter().writeValue(path.toFile(),stack);
     }
+    public static void writePreset(LayerStackPreset preset,Path path)throws IOException{
+        if(preset==null||path==null)throw new IllegalArgumentException("Preset and path are required");
+        MAPPER.writerWithDefaultPrettyPrinter().writeValue(path.toFile(),preset);
+    }
+    public static LayerStackPreset readPreset(Path path)throws IOException{
+        if(path==null)throw new IllegalArgumentException("Path is required");
+        return MAPPER.readValue(path.toFile(),LayerStackPreset.class);
+    }
     public static LayerStack read(Path path)throws IOException{
         if(path==null)throw new IllegalArgumentException("Path is required");
         LayerStack stack=MAPPER.readValue(path.toFile(),LayerStack.class);
