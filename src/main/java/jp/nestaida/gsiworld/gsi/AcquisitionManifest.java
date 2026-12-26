@@ -59,7 +59,7 @@ public record AcquisitionManifest(
             }
             return new TileRecord(result.coordinate().zoom(), result.coordinate().x(), result.coordinate().y(),
                     result.status().name(), result.retrievedAt(), result.detail(),
-                    result.file() == null ? null : result.file().toString(), checksum);
+                    result.file() == null ? null : result.file().getFileName().toString(), checksum);
         }).toList();
         try {
             return new AcquisitionManifest(1, "GSI-Minecraft-World-Generator", source.id(), source.name(),
