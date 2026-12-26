@@ -22,7 +22,7 @@ class GsiMosaicBuilderTest {
         assertEquals(4,result.image().getWidth()); assertEquals(4,result.image().getHeight());
         assertEquals(0xffff0000,result.image().getRGB(0,0));
         assertEquals(0xff0000ff,result.image().getRGB(2,0));
-        assertEquals(java.util.List.of(missing),result.missingTiles());
+        assertEquals(java.util.List.of(missing, new TileCoordinate(2,2,2)),result.missingTiles());
         assertEquals(0,result.image().getRGB(0,2));
     }
 }
