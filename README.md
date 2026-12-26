@@ -86,3 +86,23 @@
 ## 開発状況
 
 Phase 1 は実装・検証を継続中です。Java 21 / Gradle / JavaFX 基盤、XYZ タイル座標計算、地理院タイル取得・HTTP 条件付きキャッシュ・再試行・キャンセル、モザイク生成、JGD2011 平面直角座標系への再投影、メートル格子への行単位ストリーミングを実装しました。Phase 2 の初期機能として、CIE Lab 色距離、Floyd–Steinberg ディザリング、Natural / Custom パレット、Minecraft バージョン識別付きブロックレジストリ、ラスタ行からブロック行へのストリーミング変換を実装しました。JavaFX には画像読込、変換モード・ディザリング選択、プレビュー、パレット/レジストリ JSON 読込を接続しています。現時点の内蔵ブロックレジストリは Java 1.21.1 の限定的な初期セットであり、完全なバージョン別レジストリではありません。Phase 3 は型付きレイヤースタック、Y 範囲検証、ブロック状態検証、バージョン付き JSON プリセットの基礎を実装しました。Phase 5 では建物は外観のみを生成して内部を空洞にし、建物・道路・鉄道を個別に ON/OFF する方針です。地形・建物の X:Y:Z は 1:1:1 を維持し、Minecraft の高さ制限は標高基準と Y オフセットで対応します。高さ範囲を超える場合は自動で垂直縮尺を変更せず、生成を停止して調整を求めます。Phase 6 では JavaFX を用いたモダンな統合 GUI を実装します。GUI レイヤー編集、断面プレビュー、Minecraft ワールド出力、元データ解像度・投影縮尺係数の品質評価は未完了です。今回、1 km × 1 km / 100万セルの試験は実施していません。進捗は [Phase 2 Issue #7](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/issues/7)、[Phase 3 Issue #8](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/issues/8)、[Phase 5 Issue #9](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/issues/9)、[Phase 6 Issue #10](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/issues/10) で管理します。Phase の完了は、各フェーズの完了条件と自動テスト・実ワールド検証を満たした場合にのみ宣言します。
+
+## ビルドとダウンロード
+
+GitHub Actions は `main` への push / `workflow_dispatch` で Linux と Windows のビルド・テストを実行します。成功した実行には、OS ごとのアプリケーション配布 ZIP が添付されます。
+
+1. [Actions の CI 実行一覧](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/actions/workflows/ci.yml) を開く。
+2. 最新の `CI` 実行を選択し、各 OS の build job が成功していることを確認する。
+3. 実行ページ下部の **Artifacts** から `gsi-world-generator-windows` または `gsi-world-generator-linux` を選択して ZIP をダウンロードする。
+4. ZIP を展開し、Windows は `bin/gsi-minecraft-world-generator.bat`、Linux は `bin/gsi-minecraft-world-generator` を実行する。Java 21 が必要。
+
+CI の配布 ZIP は実行ごとに 30 日間保持します。テストレポートも別 artifact として 14 日間保持します。Minecraft ワールド出力は Phase 4 の実装・検証が完了するまで配布アプリの完成機能として扱いません。
+
+ローカルビルドは Java 21 と Gradle 8.10.2 以降を用意し、リポジトリのルートで以下を実行します。
+
+```sh
+gradle --no-daemon clean test build distZip
+```
+
+配布 ZIP は `build/distributions/` に生成されます。
+
