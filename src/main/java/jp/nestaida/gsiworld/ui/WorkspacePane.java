@@ -9,9 +9,12 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
-/** Modern three-region application shell: navigation, workspace and contextual status. */
+/** Workspace shell. Views are reused so navigation does not discard user state. */
 public final class WorkspacePane extends BorderPane {
     private final StackPane content = new StackPane();
+    private final BlockConversionPane conversionView = new BlockConversionPane();
+    private final LayerStackPane layersView = new LayerStackPane();
+    private final WorldObjectSettingsPane objectsView = new WorldObjectSettingsPane();
     private final Button conversionButton = navButton("ブロック変換");
     private final Button layersButton = navButton("レイヤー構成");
     private final Button objectsButton = navButton("地形・オブジェクト");
@@ -43,13 +46,14 @@ public final class WorkspacePane extends BorderPane {
         setTop(header);
 
         setCenter(content);
-        conversionButton.setOnAction(event -> show(new BlockConversionPane(), conversionButton));
-        layersButton.setOnAction(event -> show(new LayerStackPane(), layersButton));
-        objectsButton.setOnAction(event -> show(new WorldObjectSettingsPane(), objectsButton));
-        show(new BlockConversionPane(), conversionButton);
+        conversionButton.setOnAction(event -> show(conversionView, conversionButton));
+        layersButton.setOnAction(event -> show(layersView, layersButton));
+        objectsButton.setOnAction(event -> show(objectsView, objectsButton));
+        show(conversionView, conversionButton);
     }
 
     private void show(Node view, Button selected) {
+        if (content.getChildren().size() == 1 && content.getChildren().getFirst() == view) return;
         content.getChildren().setAll(view);
         for (var button : navigation) {
             button.setStyle(button == selected
