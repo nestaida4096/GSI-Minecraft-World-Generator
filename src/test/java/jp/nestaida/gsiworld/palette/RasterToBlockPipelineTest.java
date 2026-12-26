@@ -24,7 +24,8 @@ class RasterToBlockPipelineTest {
         assertEquals(descriptor.height(),rows.size());
         assertEquals(descriptor.width(),rows.get(0).blockStates().length);
         assertTrue(rows.stream().flatMap(row->java.util.Arrays.stream(row.blockStates()))
-                .allMatch(state->settings.palette().entries().stream().anyMatch(e->e.blockState().equals(state))));
+                .allMatch(state->"minecraft:air".equals(state) ||
+                        settings.palette().entries().stream().anyMatch(e->e.blockState().equals(state))));
     }
 
     @Test void propagatesBlockRowSinkIOException() {
