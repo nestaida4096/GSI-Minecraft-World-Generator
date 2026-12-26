@@ -1,6 +1,7 @@
 package jp.nestaida.gsiworld.gsi;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jp.nestaida.gsiworld.geo.ProjectedRasterResult;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -77,6 +78,19 @@ public record AcquisitionManifest(
         }
     }
 
+    /** Returns a manifest enriched with the actual projected grid parameters. */
+    public AcquisitionManifest withProjectedRaster(ProjectedRasterResult raster) {
+        if (raster == null) throw new IllegalArgumentException("Projected raster is required");
+        if (raster.sourceZoom() != zoom) throw new IllegalArgumentException("Projected raster source zoom does not match acquisition");
+        return new AcquisitionManifest(schemaVersion, application, sourceId, sourceName, attribution,
+                termsStatus, termsNote, sourceUrlTemplate, generatedAt, zoom, minTileX, minTileY,
+                maxTileX, maxTileY, mosaicFile, mosaicWidthPixels, mosaicHeightPixels,
+                tileWidthPixels, tileHeightPixels, imageCrs, "EPSG:" + raster.epsg(),
+                Double.toString(raster.pixelSizeMetres()),
+                "projected raster north-west cell edge; minEasting=" + raster.minEastingMetres()
+                        + " m; maxNorthing=" + raster.maxNorthingMetres() + " m",
+                "east-positive columns; north-positive coordinates; rows increase southward", tiles);
+    }
     public void writeJson(Path output) throws IOException {
         var mapper = new ObjectMapper().findAndRegisterModules()
                 .enable(SerializationFeature.INDENT_OUTPUT);
