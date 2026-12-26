@@ -23,7 +23,7 @@ public record BlockPalette(String id, List<PaletteEntry> entries) {
                 new PaletteEntry("minecraft:oak_leaves[persistent=true]", 80, 161, 48),
                 new PaletteEntry("minecraft:oak_planks", 162, 130, 78),
                 new PaletteEntry("minecraft:snow_block", 249, 254, 254),
-                new PaletteEntry("minecraft:gravel", 136,  �� 128, 128),
+                new PaletteEntry("minecraft:gravel", 136, 128, 128),
                 new PaletteEntry("minecraft:deepslate", 81, 81, 85)
         ));
     }
