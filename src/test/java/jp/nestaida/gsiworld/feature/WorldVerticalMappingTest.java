@@ -15,6 +15,15 @@ class WorldVerticalMappingTest {
         assertEquals(8, overflow.blocksAboveLimit());
     }
 
+    @Test void detectsWhenElevationSpanCannotFitEvenAfterOffsetAdjustment() {
+        var mapping = new WorldVerticalMapping(0, 0);
+        var result = mapping.checkRange(-100, 400, -64, 320);
+        assertFalse(result.fits());
+        assertFalse(result.canFitWithOffset());
+        assertEquals(500, result.requiredHeightBlocks());
+        assertEquals(384, result.availableHeightBlocks());
+    }
+
     @Test void rejectsInvalidElevationRanges() {
         var mapping = new WorldVerticalMapping(0, 0);
         assertThrows(IllegalArgumentException.class,
