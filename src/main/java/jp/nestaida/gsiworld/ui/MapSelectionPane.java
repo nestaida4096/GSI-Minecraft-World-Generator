@@ -48,6 +48,8 @@ public final class MapSelectionPane extends BorderPane {
     private final Label selectionLabel = new Label(
             "地図上で Shift キーを押しながらドラッグして範囲を選択してください。");
     private final Label tileStatusLabel = new Label("地図タイルを読み込んでいます…");
+    private final Label inputStatusLabel = new Label("入力診断: 未操作");
+    private long pressEvents, dragEvents, releaseEvents, scrollEvents;
     private final Canvas canvas = new Canvas();
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
@@ -80,7 +82,8 @@ public final class MapSelectionPane extends BorderPane {
         selectionLabel.setStyle("-fx-padding:10;-fx-background-color:white;-fx-background-radius:8;");
         tileStatusLabel.setWrapText(true);
         tileStatusLabel.setStyle("-fx-text-fill:#475569;-fx-font-size:11px;");
-        var header = new VBox(8, title, hint, selectionLabel, tileStatusLabel);
+        inputStatusLabel.setStyle("-fx-text-fill:#0f766e;-fx-font-size:11px;");
+        var header = new VBox(8, title, hint, selectionLabel, tileStatusLabel, inputStatusLabel);
         header.setPadding(new Insets(0, 0, 12, 0));
         setTop(header);
 
@@ -105,10 +108,12 @@ public final class MapSelectionPane extends BorderPane {
         surface.getChildren().add(zoomControls);
         setCenter(surface);
 
-        // Capture navigation on the viewport rather than Canvas. Canvas picking differs
-        // between JavaFX backends and may otherwise swallow drag gestures on transparent pixels.
-        mapSurface.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> {
-            if (e.getButton() != MouseButton.PRIMARY) return;
+        // Capture input at the viewport parent. This also receives events when JavaFX
+        // hit-testing selects an empty StackPane area instead of the inner Region.
+        // Zoom buttons are excluded so their clicks never start a map drag.
+        surface.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> {
+            if (isInside(e.getTarget(), zoomControls) || e.getButton() != MouseButton.PRIMARY) return;
+            pressEvents++;
             var p = canvas.sceneToLocal(e.getSceneX(), e.getSceneY());
             pressX = lastX = p.getX();
             pressY = lastY = p.getY();
@@ -119,10 +124,11 @@ public final class MapSelectionPane extends BorderPane {
                 selectionStartY = selectionEndY = p.getY();
             }
             mapSurface.requestFocus();
-            e.consume();
+            updateInputStatus("PRESS", p.getX(), p.getY());
         });
-        mapSurface.addEventFilter(MouseEvent.MOUSE_DRAGGED, e -> {
+        surface.addEventFilter(MouseEvent.MOUSE_DRAGGED, e -> {
             if (!dragging) return;
+            dragEvents++;
             var p = canvas.sceneToLocal(e.getSceneX(), e.getSceneY());
             if (selecting) {
                 selectionEndX = p.getX();
@@ -134,7 +140,29 @@ public final class MapSelectionPane extends BorderPane {
             }
             lastX = p.getX();
             lastY = p.getY();
+            updateInputStatus("DRAG", p.getX(), p.getY());
             drawMap();
+            e.consume();
+        });
+        surface.addEventFilter(MouseEvent.MOUSE_RELEASED, e -> {
+            if (!dragging) return;
+            releaseEvents++;
+            var p = canvas.sceneToLocal(e.getSceneX(), e.getSceneY());
+            dragging = false;
+            if (selecting) commitSelection();
+            selecting = false;
+            updateInputStatus("RELEASE", p.getX(), p.getY());
+            drawMap();
+        });
+        surface.addEventFilter(ScrollEvent.SCROLL, e -> {
+            if (isInside(e.getTarget(), zoomControls)) return;
+            scrollEvents++;
+            var p = canvas.sceneToLocal(e.getSceneX(), e.getSceneY());
+            if (e.getDeltaY() != 0) zoomAt(zoom + (e.getDeltaY() > 0 ? 1 : -1), p.getX(), p.getY());
+            updateInputStatus("SCROLL", p.getX(), p.getY());
+            e.consume();
+        });
+        drawMap();
             e.consume();
         });
         mapSurface.addEventFilter(MouseEvent.MOUSE_RELEASED, e -> {
@@ -153,6 +181,20 @@ public final class MapSelectionPane extends BorderPane {
         drawMap();
     }
 
+
+    private static boolean isInside(Object target, javafx.scene.Node ancestor) {
+        if (!(target instanceof javafx.scene.Node node)) return false;
+        for (javafx.scene.Node current = node; current != null; current = current.getParent()) {
+            if (current == ancestor) return true;
+        }
+        return false;
+    }
+
+    private void updateInputStatus(String event, double x, double y) {
+        inputStatusLabel.setText(String.format(java.util.Locale.ROOT,
+                "入力診断: %s / press=%d drag=%d release=%d scroll=%d / pointer=(%.1f, %.1f) / center=(%.1f, %.1f) / zoom=%d",
+                event, pressEvents, dragEvents, releaseEvents, scrollEvents, x, y, centerX, centerY, zoom));
+    }
 
     /** Gives the non-resizable Canvas a real, independently managed viewport. */
     private static final class MapSurface extends Region {
