@@ -10,7 +10,7 @@ interface TileHttpTransport {
     Response get(URI uri, Duration timeout) throws IOException, InterruptedException;
 
     record Response(int statusCode, String retryAfter, byte[] body) {
-        Response {
+        public Response {
             body = body == null ? new byte[0] : body.clone();
         }
         @Override public byte[] body() { return body.clone(); }
