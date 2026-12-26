@@ -85,6 +85,8 @@ public final class MapSelectionPane extends BorderPane {
         setTop(header);
 
         var mapSurface = new MapSurface(canvas);
+        mapSurface.setPickOnBounds(true);
+        mapSurface.setFocusTraversable(true);
         var surface = new StackPane(mapSurface);
         surface.setMinHeight(500);
         surface.setStyle("-fx-background-color:#e2e8f0;");
