@@ -57,6 +57,7 @@ public final class MapSelectionPane extends BorderPane {
     private final Map<TileCoordinate, Image> tileCache = new ConcurrentHashMap<>();
     private final Set<TileCoordinate> loading = ConcurrentHashMap.newKeySet();
     private final Set<TileCoordinate> failed = ConcurrentHashMap.newKeySet();
+    private final Map<TileCoordinate, Integer> attempts = new ConcurrentHashMap<>();
 
     private int zoom = 6;
     private double centerX = worldSize(zoom) * 138.0 / 360.0 + worldSize(zoom) / 2.0;
@@ -231,9 +232,14 @@ public final class MapSelectionPane extends BorderPane {
                     throw new java.io.IOException("HTTP "+response.statusCode());
                 Image image=new Image(new ByteArrayInputStream(response.body()));
                 if (image.isError() || image.getWidth()<=0) throw new java.io.IOException("Invalid tile image");
-                Platform.runLater(() -> { tileCache.put(tile,image); loading.remove(tile); failed.remove(tile); drawMap(); });
+                Platform.runLater(() -> { tileCache.put(tile,image); loading.remove(tile); failed.remove(tile); attempts.remove(tile); drawMap(); });
             } catch (Exception ex) {
-                Platform.runLater(() -> { loading.remove(tile); failed.add(tile); updateTileStatus(); });
+                int attempt = attempts.merge(tile, 1, Integer::sum);
+                Platform.runLater(() -> { loading.remove(tile); if (attempt >= 3) failed.add(tile); updateTileStatus(); });
+                if (attempt < 3) {
+                    try { Thread.sleep(500L * attempt); } catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); return; }
+                    Platform.runLater(() -> { if (!tileCache.containsKey(tile)) requestTile(tile); });
+                }
             }
         });
     }
