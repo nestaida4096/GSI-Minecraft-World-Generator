@@ -68,7 +68,8 @@
 - [Phase 2: 1:1 グリッド・ブロック変換](docs/ROADMAP.md#phase-2--11-グリッドブロック変換)
 - [Phase 3: レイヤーエンジン](docs/ROADMAP.md#phase-3--レイヤーエンジン)
 - [Phase 4: Java Edition ワールド出力](docs/ROADMAP.md#phase-4--java-edition-ワールド出力)
-- [Phase 5: 地形・地物・大規模化](docs/ROADMAP.md#phase-5--地形地物大規模化)
+- [Phase 5: 地形・建物外観・道路・鉄道・大規模化](docs/ROADMAP.md#phase-5--地形地物大規模化)
+- [Phase 6: モダンなデスクトップ GUI](docs/ROADMAP.md#phase-6--モダンなデスクトップ-gui)
 
 ## データ利用・出典
 
@@ -84,4 +85,4 @@
 
 ## 開発状況
 
-Phase 1 は実装・検証を継続中です。Java 21 / Gradle / JavaFX 基盤、XYZ タイル座標計算、地理院タイル取得・HTTP 条件付きキャッシュ・再試行・キャンセル、モザイク生成、JGD2011 平面直角座標系への再投影、メートル格子への行単位ストリーミングを実装しました。Phase 2 の初期機能として、CIE Lab 色距離、Floyd–Steinberg ディザリング、Natural / Custom パレット、Minecraft バージョン識別付きブロックレジストリ、ラスタ行からブロック行へのストリーミング変換を実装しました。JavaFX には画像読込、変換モード・ディザリング選択、プレビュー、パレット/レジストリ JSON 読込を接続しています。現時点の内蔵ブロックレジストリは Java 1.21.1 の限定的な初期セットであり、完全なバージョン別レジストリではありません。Phase 3 は型付きレイヤースタック、Y 範囲検証、ブロック状態検証、バージョン付き JSON プリセットの基礎を実装しました。GUI レイヤー編集、断面プレビュー、Minecraft ワールド出力、元データ解像度・投影縮尺係数の品質評価は未完了です。今回、1 km × 1 km / 100万セルの試験は実施していません。進捗は [Phase 2 Issue #7](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/issues/7) と [Phase 3 Issue #8](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/issues/8) で管理します。Phase の完了は、各フェーズの完了条件と自動テスト・実ワールド検証を満たした場合にのみ宣言します。
+Phase 1 は実装・検証を継続中です。Java 21 / Gradle / JavaFX 基盤、XYZ タイル座標計算、地理院タイル取得・HTTP 条件付きキャッシュ・再試行・キャンセル、モザイク生成、JGD2011 平面直角座標系への再投影、メートル格子への行単位ストリーミングを実装しました。Phase 2 の初期機能として、CIE Lab 色距離、Floyd–Steinberg ディザリング、Natural / Custom パレット、Minecraft バージョン識別付きブロックレジストリ、ラスタ行からブロック行へのストリーミング変換を実装しました。JavaFX には画像読込、変換モード・ディザリング選択、プレビュー、パレット/レジストリ JSON 読込を接続しています。現時点の内蔵ブロックレジストリは Java 1.21.1 の限定的な初期セットであり、完全なバージョン別レジストリではありません。Phase 3 は型付きレイヤースタック、Y 範囲検証、ブロック状態検証、バージョン付き JSON プリセットの基礎を実装しました。Phase 5 では建物は外観のみを生成して内部を空洞にし、建物・道路・鉄道を個別に ON/OFF する方針です。地形・建物の X:Y:Z は 1:1:1 を維持し、Minecraft の高さ制限は標高基準と Y オフセットで対応します。高さ範囲を超える場合は自動で垂直縮尺を変更せず、生成を停止して調整を求めます。Phase 6 では JavaFX を用いたモダンな統合 GUI を実装します。GUI レイヤー編集、断面プレビュー、Minecraft ワールド出力、元データ解像度・投影縮尺係数の品質評価は未完了です。今回、1 km × 1 km / 100万セルの試験は実施していません。進捗は [Phase 2 Issue #7](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/issues/7)、[Phase 3 Issue #8](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/issues/8)、[Phase 5 Issue #9](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/issues/9)、[Phase 6 Issue #10](https://github.com/nestaida4096/GSI-Minecraft-World-Generator/issues/10) で管理します。Phase の完了は、各フェーズの完了条件と自動テスト・実ワールド検証を満たした場合にのみ宣言します。
