@@ -7,7 +7,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AcquisitionManifestTest {
-    @Test void writesExplicitUnknownProjectionAndUnverifiedTerms() throws Exception {
+    @Test void writesExplicitUnknownProjectionAndDatasetTerms() throws Exception {
         var dir = Files.createTempDirectory("gsi-manifest-test");
         var tile = new TileCoordinate(2, 1, 1);
         var image = new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_ARGB);
@@ -18,7 +18,7 @@ class AcquisitionManifestTest {
         var output = dir.resolve("manifest.json");
         manifest.writeJson(output);
         var json = Files.readString(output);
-        assertTrue(json.contains("\"termsStatus\" : \"UNVERIFIED\""));
+        assertTrue(json.contains("\"termsStatus\" : \"BASIC_SURVEY_PRODUCT\""));
         assertTrue(json.contains("\"metricCrs\" : \"UNSPECIFIED\""));
         assertTrue(json.contains("UNKNOWN: XYZ source pixel is not assumed to equal 1 metre"));
         assertTrue(json.contains("\"status\" : \"CACHE_HIT\""));
