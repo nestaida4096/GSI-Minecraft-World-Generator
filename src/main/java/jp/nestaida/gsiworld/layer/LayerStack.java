@@ -53,10 +53,12 @@ public record LayerStack(List<LayerDefinition> layers) {
                 issues.add(error("OUT_OF_BOUNDS","Layer "+layer.name()+" exceeds world height bounds."));
         }
         long bedrockCount=enabled.stream().filter(l->l.kind()==LayerKind.BEDROCK).count();
+        if(bedrockCount==0) issues.add(error("MISSING_BEDROCK","Exactly one enabled bedrock layer is required."));
         if(bedrockCount>1) issues.add(error("MULTIPLE_BEDROCK","Only one enabled bedrock layer is allowed."));
         if(bedrockCount==1 && enabled.stream().filter(l->l.kind()==LayerKind.BEDROCK).findFirst().orElseThrow()!=enabled.get(0))
             issues.add(error("BEDROCK_NOT_BOTTOM","Bedrock must be the lowest enabled layer."));
         long mapCount=enabled.stream().filter(l->l.kind()==LayerKind.MAP_SURFACE).count();
+        if(mapCount==0) issues.add(error("MISSING_MAP_SURFACE","Exactly one enabled map surface is required."));
         if(mapCount>1) issues.add(error("MULTIPLE_MAP_SURFACES","Only one enabled map surface is allowed."));
         if(mapCount==1 && enabled.stream().filter(l->l.kind()==LayerKind.MAP_SURFACE).findFirst().orElseThrow()!=enabled.get(enabled.size()-1))
             issues.add(error("MAP_SURFACE_NOT_TOP","Map surface must be the highest enabled layer."));
