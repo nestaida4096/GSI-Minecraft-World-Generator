@@ -10,7 +10,7 @@ public final class WorldProjectValidator {
   if(p==null)throw new IllegalArgumentException("Project required"); var e=new ArrayList<String>();
   if(p.mapSelection()==null)e.add("地理院地図上で矩形範囲を選択してください。");
   else if(p.mapSelection().mapTileCount()>4096)e.add("選択範囲が大きすぎます（地図タイル4096枚超）。ズームまたは範囲を調整してください。");
-  if(p.sourceImage()==null)e.add("選択範囲の地図タイル取得・モザイク処理はまだ接続されていません。");
+  if(p.mapSelection()!=null && p.sourceImage()==null)e.add("選択範囲の地図タイル取得・モザイク処理はまだ接続されていません。");
   if(p.terrainEnabled())e.add("DEM取得・復号が未接続のため、地形付きワールドはまだ生成できません。");
   if(!"1.21.1".equals(p.conversion().targetMinecraftVersion()))e.add("出力対象はMinecraft Java 1.21.1のみです。");
   var registry=MinecraftBlockRegistry.java1_21_1Starter();
@@ -20,6 +20,8 @@ public final class WorldProjectValidator {
    p.layers().validate(range,true,registry).forEach(i->{if(i.severity()==LayerValidationIssue.Severity.ERROR)e.add(i.code()+": "+i.message());});
    if(p.verticalMapping().datumElevationMeters()!=0.0||p.verticalMapping().datumMinecraftY()!=0)
     e.add("Y=0と標高0mの対応が変更されています。");
+   if(p.mapSurfaceY()!=0)
+    e.add("地図表面レイヤーは標高0m（Minecraft Y=0）と一致していません。");
   }catch(RuntimeException ex){e.add("高さ・レイヤー設定: "+ex.getMessage());}
   if(p.worldName()==null||p.worldName().isBlank())e.add("ワールド名を入力してください。");
   if(p.outputDirectory()==null)e.add("出力先フォルダーを選択してください。");
