@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 public final class ProjectedBlockConverter {
     private final BlockPalette palette;
     private final BlockPaletteMapper.Dithering dithering;
+    private final int expectedWidth;
     private final double[][] current;
     private double[][] next;
     private int expectedY;
@@ -20,6 +21,7 @@ public final class ProjectedBlockConverter {
         if (!settings.targetMinecraftVersion().equals(registry.minecraftVersion()))
             throw new IllegalArgumentException("Target Minecraft version does not match block registry");
         BlockPaletteValidator.validate(settings.palette(), registry).throwIfInvalid();
+        this.expectedWidth = descriptor.width();
         this.palette = settings.palette();
         this.dithering = settings.dithering();
         this.current = new double[descriptor.width() + 2][3];
@@ -31,6 +33,8 @@ public final class ProjectedBlockConverter {
         if (rasterRow.y() != expectedY) throw new IllegalArgumentException(
                 "Raster rows must be sequential; expected " + expectedY + " but received " + rasterRow.y());
         int[] pixels = rasterRow.argb();
+        if (pixels.length != expectedWidth) throw new IllegalArgumentException(
+                "Raster row width mismatch: expected " + expectedWidth + " but received " + pixels.length);
         String[] blocks = new String[pixels.length];
         for (int x=0; x<pixels.length; x++) {
             int argb=pixels[x], alpha=(argb >>> 24) & 255;
