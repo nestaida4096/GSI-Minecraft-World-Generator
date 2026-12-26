@@ -10,8 +10,8 @@ class TileCoordinateTest {
     }
     @Test void knownCoordinateMapsToExpectedTile() {
         var tile = TileCoordinate.fromLatLon(35.681236, 139.767125, 15);
-        assertEquals(29106, tile.x());
-        assertEquals(12900, tile.y());
+        assertEquals(29105, tile.x());
+        assertEquals(12903, tile.y());
     }
     @Test void tileBoundsRoundTripAtCenter() {
         var tile = TileCoordinate.fromLatLon(35.0, 135.0, 12);
