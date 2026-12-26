@@ -23,9 +23,12 @@ class RasterToBlockPipelineTest {
                 MinecraftBlockRegistry.java1_21_1Starter(),rows::add);
         assertEquals(descriptor.height(),rows.size());
         assertEquals(descriptor.width(),rows.get(0).blockStates().length);
-        assertTrue(rows.stream().flatMap(row->java.util.Arrays.stream(row.blockStates()))
-                .allMatch(state->"minecraft:air".equals(state) ||
-                        settings.palette().entries().stream().anyMatch(e->e.blockState().equals(state))));
+        var allowed = new java.util.HashSet<String>();
+        allowed.add("minecraft:air");
+        settings.palette().entries().forEach(entry -> allowed.add(entry.blockState()));
+        var actual = rows.stream().flatMap(row->java.util.Arrays.stream(row.blockStates()))
+                .filter(state -> !allowed.contains(state)).distinct().toList();
+        assertTrue(actual.isEmpty(), "Unexpected block states: " + actual);
     }
 
     @Test void propagatesBlockRowSinkIOException() {
