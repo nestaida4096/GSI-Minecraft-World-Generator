@@ -74,8 +74,14 @@ public final class WorldObjectSettingsPane extends VBox {
                 validation.setText("範囲内: Minecraft Y " + result.minY() + " ～ " + (result.maxYExclusive() - 1));
                 validation.setStyle("-fx-font-weight: 600; -fx-text-fill: #15803d;");
             } else {
-                validation.setText("高さ制限超過: 下限側 " + result.blocksBelowLimit() + " block / 上限側 "
-                        + result.blocksAboveLimit() + " block。Y オフセットまたは対象範囲を調整してください。");
+                if (result.canFitWithOffset()) {
+                    validation.setText("高さ制限超過: 下限側 " + result.blocksBelowLimit() + " block / 上限側 "
+                            + result.blocksAboveLimit() + " block。Y オフセットを調整してください。");
+                } else {
+                    validation.setText("垂直範囲がワールド高さを超えています（必要 " + result.requiredHeightBlocks()
+                            + " block / 使用可能 " + result.availableHeightBlocks()
+                            + " block）。Y オフセットでは解決できません。対象範囲を狭めるか、別のワールド形式を選択してください。");
+                }
                 validation.setStyle("-fx-font-weight: 600; -fx-text-fill: #b45309;");
             }
         } catch (RuntimeException ex) {
