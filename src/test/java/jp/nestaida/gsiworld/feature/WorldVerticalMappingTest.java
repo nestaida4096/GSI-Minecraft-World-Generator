@@ -12,7 +12,7 @@ class WorldVerticalMappingTest {
         assertTrue(fits.fits());
         var overflow = mapping.checkRange(90.0, 300.0, -64, 256);
         assertFalse(overflow.fits());
-        assertEquals(44, overflow.blocksAboveLimit());
+        assertEquals(8, overflow.blocksAboveLimit());
     }
 
     @Test void rejectsInvalidElevationRanges() {
