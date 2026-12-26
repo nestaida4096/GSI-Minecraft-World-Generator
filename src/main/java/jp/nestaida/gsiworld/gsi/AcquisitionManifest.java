@@ -64,8 +64,8 @@ public record AcquisitionManifest(
         }).toList();
         try {
             return new AcquisitionManifest(1, "GSI-Minecraft-World-Generator", source.id(), source.name(),
-                    source.attribution(), "UNVERIFIED",
-                    "Dataset-specific terms must be reviewed before redistribution.",
+                    source.attribution(), source.termsStatus(),
+                    source.usageNotes() + " 利用条件の最終確認は配布形態・加工内容に応じて実施すること。",
                     source.urlTemplate(), Instant.now(), range.zoom(), range.minX(), range.minY(),
                     range.maxX(), range.maxY(), mosaicFile, mosaic.image().getWidth(),
                     mosaic.image().getHeight(), mosaic.tileWidth(), mosaic.tileHeight(),
