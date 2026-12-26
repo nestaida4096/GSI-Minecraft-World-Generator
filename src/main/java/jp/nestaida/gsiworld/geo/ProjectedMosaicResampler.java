@@ -32,11 +32,11 @@ public final class ProjectedMosaicResampler {
                 project(projection, lon(range.minX() * (double)mosaic.tileWidth(), range.zoom(), mosaic.tileWidth()),
                         lat(range.minY() * (double)mosaic.tileHeight(), range.zoom(), mosaic.tileHeight())),
                 project(projection, lon((range.maxX()+1.0)*mosaic.tileWidth(), range.zoom(), mosaic.tileWidth()),
-                        lat(range.minY() * (double)mosaic.tileHeight(), range.zoom())),
+                        lat(range.minY() * (double)mosaic.tileHeight(), range.zoom(), mosaic.tileHeight())),
                 project(projection, lon(range.minX() * (double)mosaic.tileWidth(), range.zoom()),
                         lat((range.maxY()+1.0)*mosaic.tileHeight(), range.zoom(), mosaic.tileHeight())),
                 project(projection, lon((range.maxX()+1.0)*mosaic.tileWidth(), range.zoom()),
-                        lat((range.maxY()+1.0)*mosaic.tileHeight(), range.zoom()))
+                        lat((range.maxY()+1.0)*mosaic.tileHeight(), range.zoom(), mosaic.tileHeight()))
         };
         double minE = Double.POSITIVE_INFINITY, maxE = Double.NEGATIVE_INFINITY;
         double minN = Double.POSITIVE_INFINITY, maxN = Double.NEGATIVE_INFINITY;
