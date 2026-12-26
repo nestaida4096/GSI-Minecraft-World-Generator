@@ -9,7 +9,10 @@ public record MinecraftBlockRegistry(String minecraftVersion,
     public MinecraftBlockRegistry {
         if (minecraftVersion == null || minecraftVersion.isBlank())
             throw new IllegalArgumentException("Minecraft version is required");
-        blocks = Map.copyOf(blocks);
+        blocks = blocks.entrySet().stream().collect(java.util.stream.Collectors.toUnmodifiableMap(
+                Map.Entry::getKey, entry -> entry.getValue().entrySet().stream().collect(
+                        java.util.stream.Collectors.toUnmodifiableMap(Map.Entry::getKey,
+                                property -> Set.copyOf(property.getValue())))));
         if (blocks.isEmpty()) throw new IllegalArgumentException("Block registry cannot be empty");
         blocks.forEach((id, properties) -> {
             if (id == null || !id.matches("[a-z0-9_.-]+:[a-z0-9_./-]+"))
