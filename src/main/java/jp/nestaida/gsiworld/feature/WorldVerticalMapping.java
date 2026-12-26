@@ -36,13 +36,18 @@ public record WorldVerticalMapping(double datumElevationMeters, int datumMinecra
         }
         int mappedMin = toMinecraftY(minElevationMeters);
         int mappedMaxExclusive = toMinecraftY(maxElevationExclusiveMeters);
-        int below = Math.max(0, minWorldY - mappedMin);
-        int above = Math.max(0, mappedMaxExclusive - maxWorldYExclusive);
-        return new VerticalRangeCheck(mappedMin, mappedMaxExclusive,
-                mappedMin >= minWorldY && mappedMaxExclusive <= maxWorldYExclusive,
-                below, above);
+        long required = (long) mappedMaxExclusive - mappedMin;
+        long available = (long) maxWorldYExclusive - minWorldY;
+        long below = Math.max(0L, (long) minWorldY - mappedMin);
+        long above = Math.max(0L, (long) mappedMaxExclusive - maxWorldYExclusive);
+        boolean canFitWithOffset = required <= available;
+        boolean fits = canFitWithOffset && mappedMin >= minWorldY && mappedMaxExclusive <= maxWorldYExclusive;
+        return new VerticalRangeCheck(mappedMin, mappedMaxExclusive, fits,
+                below, above, required, available, canFitWithOffset);
     }
 
     public record VerticalRangeCheck(int minY, int maxYExclusive, boolean fits,
-                                     int blocksBelowLimit, int blocksAboveLimit) { }
+                                     long blocksBelowLimit, long blocksAboveLimit,
+                                     long requiredHeightBlocks, long availableHeightBlocks,
+                                     boolean canFitWithOffset) { }
 }
