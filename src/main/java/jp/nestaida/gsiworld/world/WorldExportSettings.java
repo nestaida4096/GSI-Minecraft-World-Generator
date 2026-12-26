@@ -11,7 +11,7 @@ public record WorldExportSettings(String worldName, int width, int depth,
                 || Math.floorMod(maxYExclusive, 16) != 0) {
             throw new IllegalArgumentException("World Y bounds must be ordered and aligned to 16-block sections");
         }
-        if (maxYExclusive - (long) minY > 4096) throw new IllegalArgumentException("World height exceeds safety limit");
+        if (maxYExclusive - (long) minY > 65536L) throw new IllegalArgumentException("Export height exceeds the application resource-safety ceiling of 65536 blocks; this is not Minecraft vanilla height limit");
         if (dataVersion != 3955) throw new IllegalArgumentException("Only Minecraft Java 1.21.1 (DataVersion 3955) is currently supported");
         if (defaultBiome == null || !defaultBiome.matches("[a-z0-9_.-]+:[a-z0-9_./-]+"))
             throw new IllegalArgumentException("Invalid biome resource location");
