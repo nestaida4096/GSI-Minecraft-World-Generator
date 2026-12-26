@@ -95,6 +95,7 @@ GitHub Actions は `main` への push / `workflow_dispatch` で Linux と Window
 2. 最新の `CI` 実行を選択し、各 OS の build job が成功していることを確認する。
 3. 実行ページ下部の **Artifacts** から `gsi-world-generator-windows` または `gsi-world-generator-linux` を選択して ZIP をダウンロードする。
 4. ZIP を展開し、Windows は `bin/gsi-minecraft-world-generator.bat`、Linux は `bin/gsi-minecraft-world-generator` を実行する。Java 21 が必要。
+5. JavaFX アプリは JAR の直接起動ではなく、展開した配布 ZIP 内の OS 別ランチャーから起動してください。Windows は `bin/gsi-minecraft-world-generator.bat`、Linux は `bin/gsi-minecraft-world-generator` を使用します。JavaFX ランタイムは配布 ZIP の `lib/` に含まれる依存ライブラリから読み込まれます。
 
 CI の配布 ZIP は実行ごとに 30 日間保持します。テストレポートも別 artifact として 14 日間保持します。Minecraft ワールド出力は Phase 4 の実装・検証が完了するまで配布アプリの完成機能として扱いません。
 
