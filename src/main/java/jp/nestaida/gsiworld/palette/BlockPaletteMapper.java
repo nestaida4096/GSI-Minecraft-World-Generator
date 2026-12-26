@@ -2,6 +2,8 @@ package jp.nestaida.gsiworld.palette;
 
 import java.awt.image.BufferedImage;
 import java.util.function.Consumer;
+import java.util.function.BooleanSupplier;
+import java.util.concurrent.CancellationException;
 
 /** Deterministic row-streaming image-to-block mapper using CIE76 color distance. */
 public final class BlockPaletteMapper {
@@ -10,11 +12,17 @@ public final class BlockPaletteMapper {
 
     public static void mapRows(BufferedImage image, BlockPalette palette, Dithering dithering,
                                Consumer<String[]> rowConsumer) {
-        if (image == null || palette == null || dithering == null || rowConsumer == null)
-            throw new IllegalArgumentException("Image, palette, dithering and row consumer are required");
+        mapRows(image,palette,dithering,rowConsumer,()->false);
+    }
+
+    public static void mapRows(BufferedImage image, BlockPalette palette, Dithering dithering,
+                               Consumer<String[]> rowConsumer, BooleanSupplier cancelled) {
+        if (image == null || palette == null || dithering == null || rowConsumer == null || cancelled == null)
+            throw new IllegalArgumentException("Image, palette, dithering, row consumer and cancellation probe are required");
         int width=image.getWidth(), height=image.getHeight();
         double[][] current=new double[width+2][3], next=new double[width+2][3];
         for (int y=0;y<height;y++) {
+            if(cancelled.getAsBoolean()) throw new CancellationException("Block mapping cancelled");
             String[] row=new String[width];
             for (int x=0;x<width;x++) {
                 int argb=image.getRGB(x,y), alpha=(argb>>>24)&255;
