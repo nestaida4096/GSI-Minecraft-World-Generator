@@ -17,11 +17,11 @@ public final class WorldObjectSettingsPane extends VBox {
     private final CheckBox roads = new CheckBox("道路");
     private final CheckBox railways = new CheckBox("鉄道線");
     private final TextField datumElevation = field("0");
-    private final TextField datumY = field("64");
+    private final TextField datumY = field("0");
     private final TextField minElevation = field("0");
     private final TextField maxElevation = field("100");
-    private final TextField minWorldY = field("-64");
-    private final TextField maxWorldY = field("320");
+    private final TextField minWorldY = field("-4096");
+    private final TextField maxWorldY = field("4096");
     private final Label validation = new Label("標高範囲を入力すると高さ制限を検証します。");
 
     public WorldObjectSettingsPane() { this(new ProjectState()); }
@@ -33,7 +33,7 @@ public final class WorldObjectSettingsPane extends VBox {
         setStyle("-fx-background-color: #f4f6fb;");
         var heading = new Label("地形・オブジェクト");
         heading.setStyle("-fx-font-size: 25px; -fx-font-weight: 700; -fx-text-fill: #172033;");
-        var description = new Label("生成する地物と、標高から Minecraft Y 座標への対応を設定します。");
+        var description = new Label("Y=0を標高0mに固定し、標高値をMinecraft Yへ直接反映します。建物・道路・鉄道は個別に有効化できます。");
         description.setStyle("-fx-text-fill: #64748b; -fx-font-size: 13px;");
 
         buildings.setSelected(true);
@@ -45,14 +45,15 @@ public final class WorldObjectSettingsPane extends VBox {
         var grid = new GridPane();
         grid.setHgap(14);
         grid.setVgap(12);
-        addRow(grid, 0, "標高基準（m）", datumElevation);
-        addRow(grid, 1, "基準点の Minecraft Y", datumY);
+        datumElevation.setEditable(false); datumY.setEditable(false);
+        addRow(grid, 0, "固定標高基準（m）", datumElevation);
+        addRow(grid, 1, "固定 Minecraft Y", datumY);
         addRow(grid, 2, "対象標高 最小（m）", minElevation);
         addRow(grid, 3, "対象標高 最大・未満（m）", maxElevation);
         addRow(grid, 4, "ワールド最小 Y", minWorldY);
         addRow(grid, 5, "ワールド最大 Y・未満", maxWorldY);
         var heightCard = new VBox(14, sectionTitle("垂直スケールと高さ制限"), grid, validation,
-                new Label("X:Y:Z = 1:1:1 を維持します。範囲超過時に垂直縮尺を自動変更しません。"));
+                new Label("X:Y:Z = 1:1:1。Y=0は標高0mです。標準高さ範囲外のワールドには高さ制限拡張Modが必須です。"));
         styleCard(heightCard);
         validation.setWrapText(true);
         validation.setStyle("-fx-font-weight: 600; -fx-text-fill: #334155;");
@@ -83,11 +84,11 @@ public final class WorldObjectSettingsPane extends VBox {
             } else {
                 if (result.canFitWithOffset()) {
                     validation.setText("高さ制限超過: 下限側 " + result.blocksBelowLimit() + " block / 上限側 "
-                            + result.blocksAboveLimit() + " block。Y オフセットを調整してください。");
+                            + result.blocksAboveLimit() + " block。Yオフセットは変更しません。高さ制限拡張Modが必要です。");
                 } else {
                     validation.setText("垂直範囲がワールド高さを超えています（必要 " + result.requiredHeightBlocks()
                             + " block / 使用可能 " + result.availableHeightBlocks()
-                            + " block）。Y オフセットでは解決できません。対象範囲を狭めるか、別のワールド形式を選択してください。");
+                            + " block）。Y オフセットでは解決できません。高さ拡張Modの対応範囲を確認してください。");
                 }
                 validation.setStyle("-fx-font-weight: 600; -fx-text-fill: #b45309;");
             }
