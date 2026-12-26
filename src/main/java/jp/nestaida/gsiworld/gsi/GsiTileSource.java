@@ -7,7 +7,13 @@ public enum GsiTileSource {
             "標準地図（日本国内のズーム5～18）。基本測量成果に該当するため、再配布・成果物の扱いは国土地理院の地図利用手続を確認すること。"),
     AERIAL_PHOTO("seamlessphoto", "jpg", "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/%d/%d/%d.jpg",
             14, 18, "ATTRIBUTION_AND_SOURCE_REVIEW",
-            "全国最新写真（シームレス）。複数機関・複数年代の画像を含む。GRUS画像を含む対象範囲では「GRUS画像（© Axelspace）」の追加出所明示が必要。");
+            "全国最新写真（シームレス）。複数機関・複数年代の画像を含む。GRUS画像を含む対象範囲では「GRUS画像（© Axelspace）」の追加出所明示が必要。"),
+    DEM_5A("dem5a_png", "png", "https://cyberjapandata.gsi.go.jp/xyz/dem5a_png/%d/%d/%d.png",
+            1, 15, "GSI_DEM_ATTRIBUTION", "航空レーザ測量由来の5mメッシュ標高タイル。"),
+    DEM_5B("dem5b_png", "png", "https://cyberjapandata.gsi.go.jp/xyz/dem5b_png/%d/%d/%d.png",
+            1, 15, "GSI_DEM_ATTRIBUTION", "写真測量由来の5mメッシュ標高タイル。"),
+    DEM_10B("dem_png", "png", "https://cyberjapandata.gsi.go.jp/xyz/dem_png/%d/%d/%d.png",
+            1, 14, "GSI_DEM_ATTRIBUTION", "地形図等高線等由来の10mメッシュ標高タイル。");
 
     public static final String ATTRIBUTION_CATALOG =
             "https://maps.gsi.go.jp/development/ichiran.html";
