@@ -17,6 +17,7 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -27,6 +28,7 @@ public final class BlockConversionPane extends BorderPane {
     private final ComboBox<String> version = new ComboBox<>();
     private final Label status = new Label("画像を読み込んでください。");
     private final ImageView preview = new ImageView();
+    private final Map<String,MinecraftBlockRegistry> registries = new LinkedHashMap<>();
     private BufferedImage source;
     private BlockPalette customPalette = new BlockPalette("custom-default", BlockPalette.naturalStarter().entries());
     private Task<PreviewData> activeTask;
@@ -36,13 +38,17 @@ public final class BlockConversionPane extends BorderPane {
         mode.setValue(BlockConversionSettings.Mode.NATURAL);
         dithering.getItems().setAll(BlockPaletteMapper.Dithering.values());
         dithering.setValue(BlockPaletteMapper.Dithering.NONE);
-        version.getItems().setAll("1.21.1");
+        var initialRegistry = MinecraftBlockRegistry.java1_21_1Starter();
+        registries.put(initialRegistry.minecraftVersion(), initialRegistry);
+        version.getItems().setAll(registries.keySet());
         version.setValue("1.21.1");
 
         var open = new Button("画像を開く");
         open.setOnAction(event -> chooseImage());
         var importPalette = new Button("パレット読込");
         importPalette.setOnAction(event -> importPalette());
+        var loadRegistry = new Button("レジストリ読込");
+        loadRegistry.setOnAction(event -> importRegistry());
         var exportPalette = new Button("パレット保存");
         exportPalette.setOnAction(event -> exportPalette());
         mode.setOnAction(event -> updatePreview());
@@ -51,7 +57,7 @@ public final class BlockConversionPane extends BorderPane {
 
         var controls = new HBox(10, open, new Label("モード"), mode,
                 new Label("ディザリング"), dithering, new Label("Minecraft"), version,
-                importPalette, exportPalette);
+                importPalette, exportPalette, loadRegistry);
         controls.setPadding(new Insets(12));
         setTop(controls);
         preview.setPreserveRatio(true);
@@ -91,6 +97,24 @@ public final class BlockConversionPane extends BorderPane {
             updatePreview();
         } catch (Exception ex) {
             status.setText("パレット読込エラー: " + ex.getMessage());
+        }
+    }
+
+    private void importRegistry() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("MinecraftブロックレジストリJSONを選択");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("JSON", "*.json"));
+        File file = chooser.showOpenDialog(getScene() == null ? null : getScene().getWindow());
+        if (file == null) return;
+        try {
+            MinecraftBlockRegistry registry = MinecraftBlockRegistryCodec.read(file.toPath());
+            registries.put(registry.minecraftVersion(), registry);
+            version.getItems().setAll(registries.keySet());
+            version.setValue(registry.minecraftVersion());
+            updatePreview();
+            status.setText("Minecraft " + registry.minecraftVersion() + " のブロックレジストリを読み込みました。");
+        } catch (Exception ex) {
+            status.setText("レジストリ読込エラー: " + ex.getMessage());
         }
     }
 
