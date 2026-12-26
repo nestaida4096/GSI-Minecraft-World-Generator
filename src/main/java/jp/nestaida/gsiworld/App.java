@@ -1,21 +1,14 @@
 package jp.nestaida.gsiworld;
 
-import jp.nestaida.gsiworld.ui.WorkspacePane;
-import javafx.application.Application;
-import javafx.scene.Scene;
-import javafx.stage.Stage;
-
-public final class App extends Application {
-    @Override
-    public void start(Stage stage) {
-        stage.setTitle("GSI Minecraft World Generator");
-        stage.setMinWidth(1040);
-        stage.setMinHeight(720);
-        stage.setScene(new Scene(new WorkspacePane(), 1440, 900));
-        stage.show();
-    }
+/**
+ * Non-JavaFX entry point for classpath-based Gradle application distributions.
+ * Keeping the main class separate avoids the Java launcher treating it as a
+ * JavaFX Application subclass and rejecting the classpath launch.
+ */
+public final class App {
+    private App() {}
 
     public static void main(String[] args) {
-        launch(args);
+        javafx.application.Application.launch(WorkspaceApplication.class, args);
     }
 }
