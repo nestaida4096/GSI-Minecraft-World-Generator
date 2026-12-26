@@ -96,7 +96,7 @@ class GsiTileClientTest {
 
     @Test
     void deletesCorruptCacheBeforeFetchingReplacement() throws Exception {
-        Path corrupt = temp.resolve("std/2/1/1.png");
+        Path corrupt = temp.resolve("std/15/1/1.png");
         Files.createDirectories(corrupt.getParent());
         Files.writeString(corrupt, "corrupt");
         var client = new GsiTileClient(temp,
@@ -106,7 +106,7 @@ class GsiTileClientTest {
         assertNotNull(ImageIO.read(result.file().toFile()));
     }
 
-    private static TileCoordinate tile() { return new TileCoordinate(2, 1, 1); }
+    private static TileCoordinate tile() { return new TileCoordinate(15, 1, 1); }
     private static TileHttpTransport.Response response(int status, Map<String,String> headers, byte[] body) {
         return new TileHttpTransport.Response(status, headers, body);
     }
