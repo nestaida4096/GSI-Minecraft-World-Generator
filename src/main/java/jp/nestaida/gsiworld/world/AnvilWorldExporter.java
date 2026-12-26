@@ -17,6 +17,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.BooleanSupplier;
+import java.util.function.BiConsumer;
+import java.util.concurrent.CancellationException;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -30,7 +33,14 @@ public final class AnvilWorldExporter {
 
     public static void export(Path destination, WorldExportSettings settings,
                               WorldBlockSource blocks, WorldExportMetadata metadata) throws IOException {
-        if (destination == null || settings == null || blocks == null || metadata == null)
+        export(destination, settings, blocks, metadata, () -> false, (done, total) -> { });
+    }
+
+    public static void export(Path destination, WorldExportSettings settings,
+                              WorldBlockSource blocks, WorldExportMetadata metadata,
+                              BooleanSupplier cancelled, BiConsumer<Integer, Integer> progress) throws IOException {
+        if (destination == null || settings == null || blocks == null || metadata == null
+                || cancelled == null || progress == null)
             throw new IllegalArgumentException("Destination, settings, block source and metadata are required");
         Path target = destination.toAbsolutePath().normalize();
         if (Files.exists(target)) throw new IOException("Destination already exists: " + target);
@@ -42,7 +52,8 @@ public final class AnvilWorldExporter {
         try {
             writeLevelDat(staging.resolve("level.dat"), settings);
             writeMetadata(staging.resolve("gsi-world.json"), settings, metadata);
-            writeRegions(staging.resolve("region"), settings, blocks);
+            writeRegions(staging.resolve("region"), settings, blocks, cancelled, progress);
+            if (cancelled.getAsBoolean()) throw new CancellationException("World export cancelled before commit");
             try {
                 Files.move(staging, target, StandardCopyOption.ATOMIC_MOVE);
             } catch (AtomicMoveNotSupportedException ex) {
@@ -75,18 +86,23 @@ public final class AnvilWorldExporter {
     }
 
     private static void writeRegions(Path regionDirectory, WorldExportSettings settings,
-                                     WorldBlockSource source) throws IOException {
+                                     WorldBlockSource source, BooleanSupplier cancelled,
+                                     BiConsumer<Integer, Integer> progress) throws IOException {
         Files.createDirectories(regionDirectory);
         Map<RegionPos, Map<Integer, byte[]>> regions = new TreeMap<>(Comparator
                 .comparingInt(RegionPos::z).thenComparingInt(RegionPos::x));
         int chunksX = (settings.width() + 15) / 16;
         int chunksZ = (settings.depth() + 15) / 16;
+        int totalChunks = chunksX * chunksZ;
+        int completedChunks = 0;
         for (int cz = 0; cz < chunksZ; cz++) {
             for (int cx = 0; cx < chunksX; cx++) {
-                byte[] chunk = encodeChunk(cx, cz, settings, source);
+                if (cancelled.getAsBoolean()) throw new CancellationException("World export cancelled");
+                byte[] chunk = encodeChunk(cx, cz, settings, source, cancelled);
                 RegionPos region = new RegionPos(Math.floorDiv(cx, 32), Math.floorDiv(cz, 32));
                 int local = Math.floorMod(cx, 32) + Math.floorMod(cz, 32) * 32;
                 regions.computeIfAbsent(region, ignored -> new TreeMap<>()).put(local, chunk);
+                progress.accept(++completedChunks, totalChunks);
             }
         }
         for (var entry : regions.entrySet()) {
@@ -96,7 +112,7 @@ public final class AnvilWorldExporter {
     }
 
     private static byte[] encodeChunk(int chunkX, int chunkZ, WorldExportSettings settings,
-                                      WorldBlockSource source) throws IOException {
+                                      WorldBlockSource source, BooleanSupplier cancelled) throws IOException {
         List<NbtWriter.Payload> sections = new ArrayList<>();
         int minSection = Math.floorDiv(settings.minY(), 16);
         int maxSection = Math.floorDiv(settings.maxYExclusive() - 1, 16);
@@ -106,6 +122,7 @@ public final class AnvilWorldExporter {
             Arrays.fill(states, AIR);
             boolean nonAir = false;
             for (int ly = 0; ly < 16; ly++) {
+                if (cancelled.getAsBoolean()) throw new CancellationException("World export cancelled");
                 int worldY = sectionY * 16 + ly;
                 if (worldY < settings.minY() || worldY >= settings.maxYExclusive()) continue;
                 for (int z = 0; z < 16; z++) {

@@ -1,6 +1,7 @@
 package jp.nestaida.gsiworld.ui;
 
 import jp.nestaida.gsiworld.palette.*;
+import jp.nestaida.gsiworld.project.ProjectState;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
@@ -21,6 +22,7 @@ import java.util.stream.Collectors;
 
 /** Interactive image-to-block preview and palette configuration pane. */
 public final class BlockConversionPane extends BorderPane {
+    private final ProjectState projectState;
     private final ComboBox<BlockConversionSettings.Mode> mode = new ComboBox<>();
     private final ComboBox<BlockPaletteMapper.Dithering> dithering = new ComboBox<>();
     private final ComboBox<String> version = new ComboBox<>();
@@ -31,15 +33,20 @@ public final class BlockConversionPane extends BorderPane {
     private BlockPalette customPalette = new BlockPalette("custom-default", BlockPalette.naturalStarter().entries());
     private Task<PreviewData> activeTask;
 
-    public BlockConversionPane() {
+    public BlockConversionPane() { this(new ProjectState()); }
+
+    public BlockConversionPane(ProjectState projectState) {
+        this.projectState = java.util.Objects.requireNonNull(projectState);
         mode.getItems().setAll(BlockConversionSettings.Mode.values());
-        mode.setValue(BlockConversionSettings.Mode.NATURAL);
+        mode.setValue(projectState.conversion().mode());
         dithering.getItems().setAll(BlockPaletteMapper.Dithering.values());
-        dithering.setValue(BlockPaletteMapper.Dithering.NONE);
+        dithering.setValue(projectState.conversion().dithering());
         var initialRegistry = MinecraftBlockRegistry.java1_21_1Starter();
         registries.put(initialRegistry.minecraftVersion(), initialRegistry);
         version.getItems().setAll(registries.keySet());
-        version.setValue("1.21.1");
+        version.setValue(projectState.conversion().targetMinecraftVersion());
+        if (projectState.sourceImage() != null) source = projectState.sourceImage();
+        if (projectState.conversion().mode() == BlockConversionSettings.Mode.CUSTOM) customPalette = projectState.conversion().palette();
 
         var open = new Button("画像を開く");
         open.setOnAction(event -> chooseImage());
@@ -49,9 +56,9 @@ public final class BlockConversionPane extends BorderPane {
         loadRegistry.setOnAction(event -> importRegistry());
         var exportPalette = new Button("パレット保存");
         exportPalette.setOnAction(event -> exportPalette());
-        mode.setOnAction(event -> updatePreview());
-        dithering.setOnAction(event -> updatePreview());
-        version.setOnAction(event -> updatePreview());
+        mode.setOnAction(event -> { persistSettings(); updatePreview(); });
+        dithering.setOnAction(event -> { persistSettings(); updatePreview(); });
+        version.setOnAction(event -> { persistSettings(); updatePreview(); });
 
         var controls = new HBox(10, open, new Label("モード"), mode,
                 new Label("ディザリング"), dithering, new Label("Minecraft"), version,
@@ -77,6 +84,8 @@ public final class BlockConversionPane extends BorderPane {
             BufferedImage loaded = ImageIO.read(file);
             if (loaded == null) throw new IllegalArgumentException("対応していない画像形式です。");
             source = loaded;
+            projectState.setSourceImage(loaded, file.getAbsolutePath());
+            persistSettings();
             updatePreview();
         } catch (Exception ex) {
             status.setText("画像読込エラー: " + ex.getMessage());
@@ -92,6 +101,7 @@ public final class BlockConversionPane extends BorderPane {
         try {
             customPalette = PaletteJsonCodec.read(file.toPath());
             mode.setValue(BlockConversionSettings.Mode.CUSTOM);
+            persistSettings();
             updatePreview();
         } catch (Exception ex) {
             status.setText("パレット読込エラー: " + ex.getMessage());
@@ -131,6 +141,11 @@ public final class BlockConversionPane extends BorderPane {
         }
     }
 
+    private void persistSettings() {
+        if (mode.getValue()!=null && dithering.getValue()!=null && version.getValue()!=null)
+            projectState.setConversion(new BlockConversionSettings(mode.getValue(),currentPalette(),dithering.getValue(),version.getValue()));
+    }
+
     private BlockPalette currentPalette() {
         return mode.getValue() == BlockConversionSettings.Mode.CUSTOM
                 ? customPalette : BlockPalette.naturalStarter();
@@ -152,6 +167,7 @@ public final class BlockConversionPane extends BorderPane {
             return;
         }
         var settings = new BlockConversionSettings(mode.getValue(), palette, dithering.getValue(), target);
+        projectState.setConversion(settings);
         BufferedImage previewSource = scaledForPreview(source, 1200);
         status.setText("プレビュー変換中...");
         Task<PreviewData> task = new Task<>() {

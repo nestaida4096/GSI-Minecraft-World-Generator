@@ -2,6 +2,7 @@ package jp.nestaida.gsiworld.ui;
 
 import jp.nestaida.gsiworld.layer.*;
 import jp.nestaida.gsiworld.palette.MinecraftBlockRegistry;
+import jp.nestaida.gsiworld.project.ProjectState;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.scene.canvas.Canvas;
@@ -26,13 +27,14 @@ public final class LayerStackPane extends VBox {
     private final Label validation = new Label();
     private final Canvas crossSection = new Canvas(620, 260);
     private final MinecraftBlockRegistry registry = MinecraftBlockRegistry.java1_21_1Starter();
-    private LayerStack stack = new LayerStack(java.util.List.of(
-            new LayerDefinition("bedrock", "岩盤", LayerKind.BEDROCK, -64, 1, "minecraft:bedrock", true),
-            new LayerDefinition("foundation", "地下基礎", LayerKind.FOUNDATION, -63, 3, "minecraft:stone", true),
-            new LayerDefinition("surface", "地図面", LayerKind.MAP_SURFACE, -60, 1, "minecraft:grass_block", true)
-    ));
+    private final ProjectState projectState;
+    private LayerStack stack;
 
-    public LayerStackPane() {
+    public LayerStackPane() { this(new ProjectState()); }
+
+    public LayerStackPane(ProjectState projectState) {
+        this.projectState = java.util.Objects.requireNonNull(projectState);
+        this.stack = projectState.layers();
         setSpacing(14);
         setPadding(new Insets(26));
         setStyle("-fx-background-color: #f4f6fb;");
@@ -127,6 +129,7 @@ public final class LayerStackPane extends VBox {
     }
 
     private void refresh() {
+        projectState.setLayers(stack);
         layers.getItems().setAll(stack.layers());
         var issues = stack.validate(new WorldHeightRange(-64, 320), true, registry);
         if (issues.isEmpty()) {

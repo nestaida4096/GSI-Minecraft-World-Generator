@@ -2,6 +2,7 @@ package jp.nestaida.gsiworld.ui;
 
 import jp.nestaida.gsiworld.feature.WorldVerticalMapping;
 import jp.nestaida.gsiworld.feature.WorldObjectSettings;
+import jp.nestaida.gsiworld.project.ProjectState;
 import javafx.geometry.Insets;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
@@ -11,6 +12,7 @@ import javafx.scene.layout.VBox;
 
 /** Project controls for optional map objects and one-to-one elevation placement. */
 public final class WorldObjectSettingsPane extends VBox {
+    private final ProjectState projectState;
     private final CheckBox buildings = new CheckBox("建物（外観のみ・内部空洞）");
     private final CheckBox roads = new CheckBox("道路");
     private final CheckBox railways = new CheckBox("鉄道線");
@@ -22,7 +24,10 @@ public final class WorldObjectSettingsPane extends VBox {
     private final TextField maxWorldY = field("320");
     private final Label validation = new Label("標高範囲を入力すると高さ制限を検証します。");
 
-    public WorldObjectSettingsPane() {
+    public WorldObjectSettingsPane() { this(new ProjectState()); }
+
+    public WorldObjectSettingsPane(ProjectState projectState) {
+        this.projectState = java.util.Objects.requireNonNull(projectState);
         setSpacing(18);
         setPadding(new Insets(28));
         setStyle("-fx-background-color: #f4f6fb;");
@@ -67,6 +72,8 @@ public final class WorldObjectSettingsPane extends VBox {
         try {
             var mapping = new WorldVerticalMapping(Double.parseDouble(datumElevation.getText()),
                     Integer.parseInt(datumY.getText()));
+            projectState.setVerticalMapping(mapping);
+            projectState.setObjectSettings(objectSettings());
             var result = mapping.checkRange(Double.parseDouble(minElevation.getText()),
                     Double.parseDouble(maxElevation.getText()),
                     Integer.parseInt(minWorldY.getText()), Integer.parseInt(maxWorldY.getText()));
