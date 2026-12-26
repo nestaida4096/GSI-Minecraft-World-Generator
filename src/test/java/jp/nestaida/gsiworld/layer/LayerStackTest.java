@@ -51,4 +51,12 @@ class LayerStackTest {
         var issues=validStack().validate(new WorldHeightRange(-60,100),false);
         assertTrue(issues.stream().anyMatch(issue->issue.code().equals("OUT_OF_BOUNDS")));
     }
+
+    @Test void validatesLayerBlockStatesAgainstTargetMinecraftVersion() {
+        var invalid=new LayerStack(java.util.List.of(
+                new LayerDefinition("bad","不明ブロック",LayerKind.CUSTOM,0,1,"minecraft:not_a_real_block",true)));
+        var issues=invalid.validate(new WorldHeightRange(-64,320),false,
+                jp.nestaida.gsiworld.palette.MinecraftBlockRegistry.java1_21_1Starter());
+        assertTrue(issues.stream().anyMatch(issue->issue.code().equals("INVALID_BLOCK_STATE")));
+    }
 }
