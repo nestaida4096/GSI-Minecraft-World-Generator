@@ -13,6 +13,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -81,13 +82,12 @@ public final class MapSelectionPane extends BorderPane {
         header.setPadding(new Insets(0, 0, 12, 0));
         setTop(header);
 
-        canvas.setWidth(900);
-        canvas.setHeight(600);
-        var surface = new StackPane(canvas);
+        var mapSurface = new MapSurface(canvas);
+        var surface = new StackPane(mapSurface);
         surface.setMinHeight(500);
         surface.setStyle("-fx-background-color:#e2e8f0;");
-        canvas.widthProperty().bind(surface.widthProperty());
-        canvas.heightProperty().bind(surface.heightProperty());
+        canvas.setPickOnBounds(true);
+        canvas.setFocusTraversable(true);
         canvas.widthProperty().addListener((o,a,b)->drawMap());
         canvas.heightProperty().addListener((o,a,b)->drawMap());
 
@@ -138,6 +138,24 @@ public final class MapSelectionPane extends BorderPane {
             e.consume();
         });
         drawMap();
+    }
+
+
+    /** Gives the non-resizable Canvas a real, independently managed viewport. */
+    private static final class MapSurface extends Region {
+        private final Canvas canvas;
+        private MapSurface(Canvas canvas) {
+            this.canvas = canvas;
+            getChildren().add(canvas);
+            setMinSize(320, 320);
+            setPrefSize(900, 600);
+        }
+        @Override protected void layoutChildren() {
+            double w = Math.max(0, getWidth());
+            double h = Math.max(0, getHeight());
+            canvas.setWidth(w);
+            canvas.setHeight(h);
+        }
     }
 
     private void zoomAt(int nextZoom, double anchorX, double anchorY) {
