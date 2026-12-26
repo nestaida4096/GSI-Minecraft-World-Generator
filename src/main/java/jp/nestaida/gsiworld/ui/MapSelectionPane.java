@@ -12,6 +12,8 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -86,8 +88,7 @@ public final class MapSelectionPane extends BorderPane {
         var surface = new StackPane(mapSurface);
         surface.setMinHeight(500);
         surface.setStyle("-fx-background-color:#e2e8f0;");
-        canvas.setPickOnBounds(true);
-        canvas.setFocusTraversable(true);
+        canvas.setMouseTransparent(true);
         canvas.widthProperty().addListener((o,a,b)->drawMap());
         canvas.heightProperty().addListener((o,a,b)->drawMap());
 
@@ -102,39 +103,49 @@ public final class MapSelectionPane extends BorderPane {
         surface.getChildren().add(zoomControls);
         setCenter(surface);
 
-        canvas.setOnMousePressed(e -> {
-            if (e.getButton() != MouseButton.PRIMARY) return;
-            pressX = lastX = e.getX();
-            pressY = lastY = e.getY();
+        // Capture navigation on the viewport rather than Canvas. Canvas picking differs
+        // between JavaFX backends and may otherwise swallow drag gestures on transparent pixels.
+        mapSurface.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> {
+            if (e.getTarget() != mapSurface || e.getButton() != MouseButton.PRIMARY) return;
+            var p = canvas.sceneToLocal(e.getSceneX(), e.getSceneY());
+            pressX = lastX = p.getX();
+            pressY = lastY = p.getY();
             selecting = e.isShiftDown();
             dragging = true;
             if (selecting) {
-                selectionStartX = selectionEndX = e.getX();
-                selectionStartY = selectionEndY = e.getY();
+                selectionStartX = selectionEndX = p.getX();
+                selectionStartY = selectionEndY = p.getY();
             }
+            mapSurface.requestFocus();
+            e.consume();
         });
-        canvas.setOnMouseDragged(e -> {
+        mapSurface.addEventFilter(MouseEvent.MOUSE_DRAGGED, e -> {
             if (!dragging) return;
+            var p = canvas.sceneToLocal(e.getSceneX(), e.getSceneY());
             if (selecting) {
-                selectionEndX = e.getX();
-                selectionEndY = e.getY();
+                selectionEndX = p.getX();
+                selectionEndY = p.getY();
             } else {
-                centerX -= e.getX() - lastX;
-                centerY -= e.getY() - lastY;
+                centerX -= p.getX() - lastX;
+                centerY -= p.getY() - lastY;
+                clampCenter();
             }
-            lastX = e.getX();
-            lastY = e.getY();
+            lastX = p.getX();
+            lastY = p.getY();
             drawMap();
+            e.consume();
         });
-        canvas.setOnMouseReleased(e -> {
+        mapSurface.addEventFilter(MouseEvent.MOUSE_RELEASED, e -> {
             if (!dragging) return;
             dragging = false;
             if (selecting) commitSelection();
             selecting = false;
             drawMap();
+            e.consume();
         });
-        canvas.setOnScroll(e -> {
-            if (e.getDeltaY() != 0) zoomAt(zoom + (e.getDeltaY() > 0 ? 1 : -1), e.getX(), e.getY());
+        mapSurface.addEventFilter(ScrollEvent.SCROLL, e -> {
+            var p = canvas.sceneToLocal(e.getSceneX(), e.getSceneY());
+            if (e.getDeltaY() != 0) zoomAt(zoom + (e.getDeltaY() > 0 ? 1 : -1), p.getX(), p.getY());
             e.consume();
         });
         drawMap();
