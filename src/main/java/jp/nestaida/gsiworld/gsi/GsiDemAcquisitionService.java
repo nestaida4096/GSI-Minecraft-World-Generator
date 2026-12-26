@@ -4,8 +4,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
 
 /** Fetches DEM tiles with per-tile 5A -> 5B -> 10B fallback and decodes RGB elevations. */
 public final class GsiDemAcquisitionService {
@@ -40,10 +38,12 @@ public final class GsiDemAcquisitionService {
             for(GsiTileSource source:new GsiTileSource[]{GsiTileSource.DEM_5A,GsiTileSource.DEM_5B,GsiTileSource.DEM_10B}) {
                 TileFetchResult fetched=client.fetch(source,tile);
                 if(fetched.status()==TileFetchResult.Status.MISSING) continue;
-                if(fetched.status()==TileFetchResult.Status.FAILED)
-                    throw new IOException("DEM tile "+tile+" from "+source.id()+" failed: "+fetched.detail());
+                if(fetched.status()==TileFetchResult.Status.FAILED) continue;
                 try(var input=java.nio.file.Files.newInputStream(fetched.file())) {
                     double[][] values=ElevationTileDecoder.decode(input);
+                    boolean hasData=false;
+                    for(double[] row:values) for(double value:row) if(Double.isFinite(value)){hasData=true;break;}
+                    if(!hasData) continue;
                     int offsetX=(tile.x()-range.minX())*ElevationTileDecoder.TILE_SIZE;
                     int offsetY=(tile.y()-range.minY())*ElevationTileDecoder.TILE_SIZE;
                     for(int y=0;y<ElevationTileDecoder.TILE_SIZE;y++)
