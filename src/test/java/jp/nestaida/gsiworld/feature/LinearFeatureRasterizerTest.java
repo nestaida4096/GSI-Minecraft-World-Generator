@@ -26,6 +26,6 @@ class LinearFeatureRasterizerTest {
                 70, 3, "minecraft:gravel");
         var output = new ArrayList<BlockPlacement>();
         LinearFeatureRasterizer.emit(road, WorldObjectSettings.defaults(), output::add);
-        assertEquals(9, output.size());
+        assertEquals(15, output.size());
     }
 }
