@@ -13,7 +13,9 @@ import javafx.scene.layout.VBox;
 public final class WorkspacePane extends BorderPane {
     private final StackPane content = new StackPane();
     private final Button conversionButton = navButton("ブロック変換");
+    private final Button layersButton = navButton("レイヤー構成");
     private final Button objectsButton = navButton("地形・オブジェクト");
+    private final Button[] navigation = {conversionButton, layersButton, objectsButton};
 
     public WorkspacePane() {
         setStyle("-fx-background-color: #f4f6fb;");
@@ -21,11 +23,12 @@ public final class WorkspacePane extends BorderPane {
         brand.setStyle("-fx-text-fill: white; -fx-font-size: 17px; -fx-font-weight: 800;");
         var subtitle = new Label("WORLD GENERATOR");
         subtitle.setStyle("-fx-text-fill: #94a3b8; -fx-font-size: 9px; -fx-letter-spacing: 1.5px;");
-        var nav = new VBox(12, brand, subtitle, new Label("WORKSPACE"), conversionButton, objectsButton);
+        var section = new Label("WORKSPACE");
+        section.setStyle("-fx-text-fill: #64748b; -fx-font-size: 10px; -fx-padding: 18 0 4 8;");
+        var nav = new VBox(12, brand, subtitle, section, conversionButton, layersButton, objectsButton);
         nav.setPadding(new Insets(26, 16, 20, 16));
         nav.setPrefWidth(220);
         nav.setStyle("-fx-background-color: #111827;");
-        nav.getChildren().get(2).setStyle("-fx-text-fill: #64748b; -fx-font-size: 10px; -fx-padding: 18 0 4 8;");
         setLeft(nav);
 
         var header = new BorderPane();
@@ -39,16 +42,16 @@ public final class WorkspacePane extends BorderPane {
         header.setStyle("-fx-background-color: white; -fx-border-color: transparent transparent #e2e8f0 transparent;");
         setTop(header);
 
-        content.setPadding(new Insets(0));
         setCenter(content);
         conversionButton.setOnAction(event -> show(new BlockConversionPane(), conversionButton));
+        layersButton.setOnAction(event -> show(new LayerStackPane(), layersButton));
         objectsButton.setOnAction(event -> show(new WorldObjectSettingsPane(), objectsButton));
         show(new BlockConversionPane(), conversionButton);
     }
 
     private void show(Node view, Button selected) {
         content.getChildren().setAll(view);
-        for (var button : new Button[]{conversionButton, objectsButton}) {
+        for (var button : navigation) {
             button.setStyle(button == selected
                     ? "-fx-background-color: #334155; -fx-text-fill: white; -fx-background-radius: 9; -fx-alignment: center-left; -fx-padding: 12 14;"
                     : "-fx-background-color: transparent; -fx-text-fill: #cbd5e1; -fx-background-radius: 9; -fx-alignment: center-left; -fx-padding: 12 14;");
