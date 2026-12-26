@@ -27,7 +27,7 @@ public final class ProjectState {
  public synchronized MapSelection mapSelection(){return mapSelection;}
  public synchronized GsiDemRaster demRaster(){return demRaster;}
  public synchronized void setDemRaster(GsiDemRaster raster){demRaster=java.util.Objects.requireNonNull(raster);}
- public synchronized void setMapSelection(MapSelection selection){mapSelection=java.util.Objects.requireNonNull(selection);}
+ public synchronized void setMapSelection(MapSelection selection){mapSelection=java.util.Objects.requireNonNull(selection);demRaster=null;}
  public synchronized BlockConversionSettings conversion(){return conversion;}
  public synchronized void setConversion(BlockConversionSettings v){if(v==null)throw new IllegalArgumentException("Conversion settings required");conversion=v;}
  public synchronized LayerStack layers(){return layers;}
