@@ -42,9 +42,9 @@ public final class BlockPaletteMapper {
     }
 
     public static PaletteEntry nearest(int red,int green,int blue,BlockPalette palette) {
-        return nearest(ColorSpace.lab(red,green,blue),palette);
+        return nearestLab(ColorSpace.lab(red,green,blue),palette);
     }
-    private static PaletteEntry nearest(double[] lab,BlockPalette palette) {
+    static PaletteEntry nearestLab(double[] lab,BlockPalette palette) {
         PaletteEntry best=null; double bestDistance=Double.POSITIVE_INFINITY;
         for(PaletteEntry entry:palette.entries()) {
             double[] candidate=ColorSpace.lab(entry.red(),entry.green(),entry.blue());
