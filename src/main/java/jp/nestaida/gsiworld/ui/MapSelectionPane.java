@@ -2,28 +2,75 @@ package jp.nestaida.gsiworld.ui;
 
 import jp.nestaida.gsiworld.geo.GeoBounds;
 import jp.nestaida.gsiworld.gsi.MapSelection;
+import jp.nestaida.gsiworld.gsi.TileCoordinate;
 import jp.nestaida.gsiworld.project.ProjectState;
-import javafx.concurrent.Worker;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.input.MouseButton;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.web.WebView;
-import netscape.javascript.JSObject;
+import javafx.scene.paint.Color;
+import javafx.scene.image.Image;
 
-/** Interactive GSI map with Shift-drag rectangular area selection. */
+import java.io.ByteArrayInputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Native JavaFX GSI tile map. No WebView, JavaScript engine, Leaflet or external CDN.
+ * Tiles are fetched asynchronously and painted on a Canvas; selection and navigation
+ * are handled by JavaFX mouse events.
+ */
 public final class MapSelectionPane extends BorderPane {
+    private static final int TILE_SIZE = 256;
+    private static final double MAX_LAT = TileCoordinate.MAX_MERCATOR_LAT;
+    private static final String TILE_URL =
+            "https://cyberjapandata.gsi.go.jp/xyz/std/%d/%d/%d.png";
+
     private final ProjectState project;
-    private final Label selectionLabel = new Label("地図上で Shift キーを押しながらドラッグして範囲を選択してください。");
+    private final Label selectionLabel = new Label(
+            "地図上で Shift キーを押しながらドラッグして範囲を選択してください。");
     private final Label tileStatusLabel = new Label("地図タイルを読み込んでいます…");
-    private final WebView map = new WebView();
+    private final Canvas canvas = new Canvas();
+    private final HttpClient http = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .followRedirects(HttpClient.Redirect.NORMAL).build();
+    private final ExecutorService fetchPool = Executors.newFixedThreadPool(6, r -> {
+        Thread t = new Thread(r, "gsi-map-tile-fetch");
+        t.setDaemon(true);
+        return t;
+    });
+    private final Map<TileCoordinate, Image> tileCache = new ConcurrentHashMap<>();
+    private final Set<TileCoordinate> loading = ConcurrentHashMap.newKeySet();
+    private final Set<TileCoordinate> failed = ConcurrentHashMap.newKeySet();
+
+    private int zoom = 6;
+    private double centerX = worldSize(zoom) * 138.0 / 360.0 + worldSize(zoom) / 2.0;
+    private double centerY = latitudeToWorldY(36.0, zoom);
+    private double pressX, pressY, lastX, lastY;
+    private boolean dragging, selecting;
+    private double selectionStartX, selectionStartY, selectionEndX, selectionEndY;
 
     public MapSelectionPane(ProjectState project) {
         this.project = java.util.Objects.requireNonNull(project);
         setPadding(new Insets(18));
         var title = new Label("地図範囲の選択");
         title.setStyle("-fx-font-size:24px;-fx-font-weight:700;-fx-text-fill:#172033;");
-        var hint = new Label("地理院地図上で Shift + ドラッグすると矩形範囲を選択できます。選択範囲の地図タイルと標高データを取得してワールドを生成します。");
+        var hint = new Label("地理院地図上で Shift + ドラッグすると矩形範囲を選択できます。地図上のドラッグで移動、マウスホイールまたは +/- で拡大縮小します。");
         hint.setWrapText(true);
         selectionLabel.setWrapText(true);
         selectionLabel.setStyle("-fx-padding:10;-fx-background-color:white;-fx-background-radius:8;");
@@ -32,120 +79,185 @@ public final class MapSelectionPane extends BorderPane {
         var header = new VBox(8, title, hint, selectionLabel, tileStatusLabel);
         header.setPadding(new Insets(0, 0, 12, 0));
         setTop(header);
-        map.setMinHeight(500);
-        map.setContextMenuEnabled(false);
-        setCenter(map);
-        map.getEngine().getLoadWorker().stateProperty().addListener((o, old, state) -> {
-            if (state == Worker.State.SUCCEEDED) {
-                JSObject window = (JSObject) map.getEngine().executeScript("window");
-                window.setMember("javaBridge", new SelectionBridge());
-                map.getEngine().executeScript("if(window.attachJavaBridge)window.attachJavaBridge();");
-            } else if (state == Worker.State.FAILED) {
-                tileStatusLabel.setText("地図画面の初期化に失敗しました。JavaFX WebView のネットワーク接続と JavaScript 実行環境を確認してください。");
+
+        canvas.setWidth(900);
+        canvas.setHeight(600);
+        var surface = new StackPane(canvas);
+        surface.setMinHeight(500);
+        surface.setStyle("-fx-background-color:#e2e8f0;");
+        canvas.widthProperty().bind(surface.widthProperty());
+        canvas.heightProperty().bind(surface.heightProperty());
+        canvas.widthProperty().addListener((o,a,b)->drawMap());
+        canvas.heightProperty().addListener((o,a,b)->drawMap());
+
+        var zoomIn = new Button("+");
+        var zoomOut = new Button("−");
+        zoomIn.setOnAction(e -> zoomAt(zoom + 1, canvas.getWidth()/2, canvas.getHeight()/2));
+        zoomOut.setOnAction(e -> zoomAt(zoom - 1, canvas.getWidth()/2, canvas.getHeight()/2));
+        var zoomControls = new VBox(4, zoomIn, zoomOut);
+        zoomControls.setPadding(new Insets(10));
+        zoomControls.setAlignment(Pos.TOP_LEFT);
+        StackPane.setAlignment(zoomControls, Pos.TOP_LEFT);
+        surface.getChildren().add(zoomControls);
+        setCenter(surface);
+
+        canvas.setOnMousePressed(e -> {
+            if (e.getButton() != MouseButton.PRIMARY) return;
+            pressX = lastX = e.getX();
+            pressY = lastY = e.getY();
+            selecting = e.isShiftDown();
+            dragging = true;
+            if (selecting) {
+                selectionStartX = selectionEndX = e.getX();
+                selectionStartY = selectionEndY = e.getY();
             }
         });
-        map.getEngine().loadContent(html());
+        canvas.setOnMouseDragged(e -> {
+            if (!dragging) return;
+            if (selecting) {
+                selectionEndX = e.getX();
+                selectionEndY = e.getY();
+            } else {
+                centerX -= e.getX() - lastX;
+                centerY -= e.getY() - lastY;
+            }
+            lastX = e.getX();
+            lastY = e.getY();
+            drawMap();
+        });
+        canvas.setOnMouseReleased(e -> {
+            if (!dragging) return;
+            dragging = false;
+            if (selecting) commitSelection();
+            selecting = false;
+            drawMap();
+        });
+        canvas.setOnScroll(e -> {
+            if (e.getDeltaY() != 0) zoomAt(zoom + (e.getDeltaY() > 0 ? 1 : -1), e.getX(), e.getY());
+            e.consume();
+        });
+        drawMap();
     }
 
-    public final class SelectionBridge {
-        public void selectionChanged(double west, double south, double east, double north, int zoom) {
-            try {
-                var selection = new MapSelection(new GeoBounds(west, south, east, north), zoom);
-                project.setMapSelection(selection);
-                selectionLabel.setText(String.format(java.util.Locale.ROOT,
-                        "選択済み: W %.6f°, S %.6f°, E %.6f°, N %.6f° / zoom %d / 地図タイル概算 %d 枚",
-                        west, south, east, north, zoom, selection.mapTileCount()));
-            } catch (RuntimeException ex) {
-                selectionLabel.setText("範囲選択エラー: " + ex.getMessage());
+    private void zoomAt(int nextZoom, double anchorX, double anchorY) {
+        nextZoom = Math.max(5, Math.min(18, nextZoom));
+        if (nextZoom == zoom) return;
+        double factor = Math.pow(2, nextZoom - zoom);
+        double width = canvas.getWidth(), height = canvas.getHeight();
+        double worldX = centerX + anchorX - width / 2;
+        double worldY = centerY + anchorY - height / 2;
+        centerX = worldX * factor - anchorX + width / 2;
+        centerY = worldY * factor - anchorY + height / 2;
+        zoom = nextZoom;
+        clampCenter();
+        drawMap();
+    }
+
+    private void commitSelection() {
+        double minX = Math.min(selectionStartX, selectionEndX);
+        double maxX = Math.max(selectionStartX, selectionEndX);
+        double minY = Math.min(selectionStartY, selectionEndY);
+        double maxY = Math.max(selectionStartY, selectionEndY);
+        if (maxX-minX < 3 || maxY-minY < 3) return;
+        double left = centerX + minX - canvas.getWidth()/2;
+        double right = centerX + maxX - canvas.getWidth()/2;
+        double top = centerY + minY - canvas.getHeight()/2;
+        double bottom = centerY + maxY - canvas.getHeight()/2;
+        double west = worldXToLongitude(left, zoom);
+        double east = worldXToLongitude(right, zoom);
+        double north = worldYToLatitude(top, zoom);
+        double south = worldYToLatitude(bottom, zoom);
+        try {
+            var selection = new MapSelection(new GeoBounds(west, south, east, north), zoom);
+            project.setMapSelection(selection);
+            selectionLabel.setText(String.format(java.util.Locale.ROOT,
+                    "選択済み: W %.6f°, S %.6f°, E %.6f°, N %.6f° / zoom %d / 地図タイル概算 %d 枚",
+                    west, south, east, north, zoom, selection.mapTileCount()));
+        } catch (RuntimeException ex) {
+            selectionLabel.setText("範囲選択エラー: " + ex.getMessage());
+        }
+    }
+
+    private void drawMap() {
+        if (!Platform.isFxApplicationThread()) {
+            Platform.runLater(this::drawMap);
+            return;
+        }
+        double width = canvas.getWidth(), height = canvas.getHeight();
+        if (width <= 0 || height <= 0) return;
+        GraphicsContext g = canvas.getGraphicsContext2D();
+        g.setFill(Color.rgb(226,232,240));
+        g.fillRect(0,0,width,height);
+        int n = 1 << zoom;
+        int minTileX = (int)Math.floor((centerX-width/2)/TILE_SIZE);
+        int maxTileX = (int)Math.floor((centerX+width/2)/TILE_SIZE);
+        int minTileY = Math.max(0,(int)Math.floor((centerY-height/2)/TILE_SIZE));
+        int maxTileY = Math.min(n-1,(int)Math.floor((centerY+height/2)/TILE_SIZE));
+        for (int ty=minTileY; ty<=maxTileY; ty++) {
+            for (int tx=minTileX; tx<=maxTileX; tx++) {
+                if (tx<0 || tx>=n) continue;
+                var key = new TileCoordinate(zoom,tx,ty);
+                double x = tx*TILE_SIZE-centerX+width/2;
+                double y = ty*TILE_SIZE-centerY+height/2;
+                Image image = tileCache.get(key);
+                if (image != null) g.drawImage(image,x,y,TILE_SIZE,TILE_SIZE);
+                else {
+                    g.setFill(Color.rgb(203,213,225));
+                    g.fillRect(x,y,TILE_SIZE,TILE_SIZE);
+                    if (!failed.contains(key)) requestTile(key);
+                }
             }
         }
-
-        public void tileStatus(int loaded, int failed, int pending) {
-            tileStatusLabel.setText(String.format(java.util.Locale.ROOT,
-                    "地図タイル: 読込成功 %d / 読込失敗 %d / 読込中 %d（失敗タイルは自動再試行します）",
-                    loaded, failed, pending));
+        if (selecting) {
+            double x=Math.min(selectionStartX,selectionEndX), y=Math.min(selectionStartY,selectionEndY);
+            double w=Math.abs(selectionEndX-selectionStartX), h=Math.abs(selectionEndY-selectionStartY);
+            g.setStroke(Color.web("#e11d48")); g.setLineWidth(2); g.setLineDashes(6,4);
+            g.strokeRect(x,y,w,h); g.setLineDashes();
+            g.setFill(Color.rgb(251,113,133,0.035)); g.fillRect(x,y,w,h);
         }
+        updateTileStatus();
     }
 
-    private static String html() {
-        return """
-                <!doctype html><html><head><meta charset="utf-8">
-                <meta name="viewport" content="width=device-width,initial-scale=1">
-                <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-                <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-                <style>
-                  html,body,#map{height:100%;width:100%;margin:0;overflow:hidden}
-                  .leaflet-container{font:13px sans-serif;background:#e2e8f0}
-                  .leaflet-tile{background:#e2e8f0}
-                  .leaflet-control-attribution{font-size:10px}
-                </style>
-                </head><body><div id="map"></div><script>
-                const map=L.map('map',{preferCanvas:true}).setView([36.0,138.0],6);
-                const tileLayer=L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{
-                  minZoom:5,maxZoom:18,attribution:'<a href="https://www.gsi.go.jp/">国土地理院</a>',
-                  keepBuffer:4,updateWhenIdle:true,updateWhenZooming:false
-                }).addTo(map);
-                let loaded=0,failed=0,pending=0;
-                const pendingTiles=new Set();
-                function publishTileStatus(){
-                  if(window.javaBridge&&window.javaBridge.tileStatus)
-                    window.javaBridge.tileStatus(loaded,failed,pending);
-                }
-                tileLayer.on('tileloadstart',e=>{pendingTiles.add(e.tile);pending=pendingTiles.size;publishTileStatus();});
-                tileLayer.on('tileload',e=>{
-                  pendingTiles.delete(e.tile);pending=pendingTiles.size;loaded++;publishTileStatus();
-                });
-                tileLayer.on('tileerror',e=>{
-                  const tile=e.tile;
-                  const retries=Number(tile.dataset.gsiRetries||'0');
-                  if(retries<2){
-                    tile.dataset.gsiRetries=String(retries+1);
-                    setTimeout(()=>{
-                      const url=new URL(tile.src);
-                      url.searchParams.set('_retry',String(retries+1));
-                      tile.src=url.toString();
-                    },500*(retries+1));
-                  }else{
-                    pendingTiles.delete(tile);pending=pendingTiles.size;failed++;publishTileStatus();
-                  }
-                });
-                let start=null,rect=null,selecting=false;
-                map.on('mousedown',e=>{
-                  if(!e.originalEvent.shiftKey)return;
-                  selecting=true;start=e.latlng;map.dragging.disable();
-                  if(rect)map.removeLayer(rect);
-                  rect=L.rectangle([start,start],{
-                    color:'#e11d48',weight:2,dashArray:'6 4',
-                    fillColor:'#fb7185',fillOpacity:0.035,interactive:false
-                  }).addTo(map);
-                });
-                map.on('mousemove',e=>{
-                  if(selecting&&rect)rect.setBounds(L.latLngBounds(start,e.latlng));
-                });
-                map.on('mouseup',e=>{
-                  if(!selecting||!rect)return;
-                  selecting=false;map.dragging.enable();
-                  const b=rect.getBounds();
-                  if(Math.abs(b.getEast()-b.getWest())<0.00001||Math.abs(b.getNorth()-b.getSouth())<0.00001)return;
-                  if(window.javaBridge)window.javaBridge.selectionChanged(
-                    b.getWest(),b.getSouth(),b.getEast(),b.getNorth(),map.getZoom());
-                });
-                map.on('mouseout',()=>{if(selecting){selecting=false;map.dragging.enable();}});
-                let resizeTimer=null;
-                const refreshMapSize=()=>{
-                  clearTimeout(resizeTimer);
-                  resizeTimer=setTimeout(()=>map.invalidateSize({pan:false,animate:false}),120);
-                };
-                if(window.ResizeObserver){
-                  new ResizeObserver(refreshMapSize).observe(document.getElementById('map'));
-                }
-                window.addEventListener('resize',refreshMapSize);
-                window.attachJavaBridge=()=>{
-                  refreshMapSize();
-                  setTimeout(()=>{map.invalidateSize({pan:false});publishTileStatus();},350);
-                };
-                requestAnimationFrame(()=>requestAnimationFrame(refreshMapSize));
-                </script></body></html>
-                """;
+    private void requestTile(TileCoordinate tile) {
+        if (!loading.add(tile)) return;
+        fetchPool.submit(() -> {
+            try {
+                URI uri=URI.create(TILE_URL.formatted(tile.zoom(),tile.x(),tile.y()));
+                HttpRequest request=HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(20))
+                        .header("User-Agent","GSI-Minecraft-World-Generator/0.1")
+                        .GET().build();
+                HttpResponse<byte[]> response=http.send(request,HttpResponse.BodyHandlers.ofByteArray());
+                if (response.statusCode()<200 || response.statusCode()>=300)
+                    throw new java.io.IOException("HTTP "+response.statusCode());
+                Image image=new Image(new ByteArrayInputStream(response.body()));
+                if (image.isError() || image.getWidth()<=0) throw new java.io.IOException("Invalid tile image");
+                Platform.runLater(() -> { tileCache.put(tile,image); loading.remove(tile); failed.remove(tile); drawMap(); });
+            } catch (Exception ex) {
+                Platform.runLater(() -> { loading.remove(tile); failed.add(tile); updateTileStatus(); });
+            }
+        });
+    }
+
+    private void updateTileStatus() {
+        tileStatusLabel.setText(String.format(java.util.Locale.ROOT,
+                "地図タイル: キャッシュ %d / 読込中 %d / 取得失敗 %d / ズーム %d",
+                tileCache.size(),loading.size(),failed.size(),zoom));
+    }
+
+    private void clampCenter() {
+        double size=worldSize(zoom);
+        centerX=Math.max(0,Math.min(size,centerX));
+        centerY=Math.max(0,Math.min(size,centerY));
+    }
+    private static double worldSize(int z) { return TILE_SIZE * (double)(1<<z); }
+    private static double latitudeToWorldY(double lat,int z) {
+        lat=Math.max(-MAX_LAT,Math.min(MAX_LAT,lat));
+        double sin=Math.sin(Math.toRadians(lat));
+        return (0.5-Math.log((1+sin)/(1-sin))/(4*Math.PI))*worldSize(z);
+    }
+    private static double worldXToLongitude(double x,int z) { return x/worldSize(z)*360.0-180.0; }
+    private static double worldYToLatitude(double y,int z) {
+        double n=Math.PI-2*Math.PI*y/worldSize(z);
+        return Math.toDegrees(Math.atan(Math.sinh(n)));
     }
 }
