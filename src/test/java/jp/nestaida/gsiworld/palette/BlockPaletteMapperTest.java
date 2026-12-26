@@ -48,4 +48,10 @@ class BlockPaletteMapperTest {
         var entry=new PaletteEntry("minecraft:stone",1,2,3);
         assertThrows(IllegalArgumentException.class,()->new BlockPalette("bad",java.util.List.of(entry,entry)));
     }
+
+    @Test void stopsRowMappingWhenCancellationIsRequested() {
+        var image=new BufferedImage(8,8,BufferedImage.TYPE_INT_RGB);
+        assertThrows(java.util.concurrent.CancellationException.class,()->BlockPaletteMapper.mapRows(
+                image,BlockPalette.naturalStarter(),BlockPaletteMapper.Dithering.NONE,row->{},()->true));
+    }
 }
