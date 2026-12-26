@@ -9,6 +9,7 @@ public record BuildingFootprint(List<GridPoint> outline, int baseY, int height,
         outline = List.copyOf(outline);
         if (outline.size() < 3) throw new IllegalArgumentException("A building footprint needs at least three points");
         if (height < 1) throw new IllegalArgumentException("Building height must be positive");
+        Math.addExact(baseY, height);
         validateBlock(wallBlock);
         validateBlock(roofBlock);
     }
