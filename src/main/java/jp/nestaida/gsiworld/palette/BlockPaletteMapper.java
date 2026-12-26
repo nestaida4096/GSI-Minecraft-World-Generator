@@ -21,7 +21,7 @@ public final class BlockPaletteMapper {
                 if (alpha==0) { row[x]="minecraft:air"; continue; }
                 double[] lab=ColorSpace.lab((argb>>>16)&255,(argb>>>8)&255,argb&255);
                 for(int k=0;k<3;k++) lab[k]+=current[x+1][k];
-                PaletteEntry best=nearest(lab,palette);
+                PaletteEntry best=nearestLab(lab,palette);
                 row[x]=best.blockState();
                 if(dithering==Dithering.FLOYD_STEINBERG) {
                     double[] chosen=ColorSpace.lab(best.red(),best.green(),best.blue());
