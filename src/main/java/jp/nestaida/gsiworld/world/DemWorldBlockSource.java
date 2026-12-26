@@ -34,7 +34,9 @@ public final class DemWorldBlockSource implements WorldBlockSource {
         if(y==top) return surfaceBlock;
         // Preserve the configured absolute foundation and bedrock layers;
         // terrain fill occupies the volume between base layers and DEM surface.
-        var configured=layers.blockStateAt(y);
+        var configured=layers.layers().stream().filter(layer->layer.enabled() && layer.kind()!=LayerKind.MAP_SURFACE)
+                .filter(layer->y>=layer.minY() && y<layer.maxYExclusive())
+                .map(jp.nestaida.gsiworld.layer.LayerDefinition::blockState).findFirst();
         if(configured.isPresent()) return configured.get();
         return fillBlock;
     }
