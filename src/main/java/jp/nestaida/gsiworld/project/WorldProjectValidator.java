@@ -12,6 +12,7 @@ public final class WorldProjectValidator {
   else if(p.mapSelection().mapTileCount()>4096)e.add("選択範囲が大きすぎます（地図タイル4096枚超）。ズームまたは範囲を調整してください。");
   if(p.terrainEnabled() && p.demRaster()==null)e.add("DEMが未取得です。地図範囲選択後にDEM取得を実行してください。");
   if(p.demRaster()!=null && p.demRaster().validSampleCount()==0)e.add("DEMに有効な標高サンプルがありません。");
+  if(p.demRaster()!=null && !p.demRaster().missingTiles().isEmpty())e.add("DEMタイルが "+p.demRaster().missingTiles().size()+" 枚欠損しています。欠損範囲を含む地形出力は安全のため停止します。");
   if(!"1.21.1".equals(p.conversion().targetMinecraftVersion()))e.add("出力対象はMinecraft Java 1.21.1のみです。");
   var registry=MinecraftBlockRegistry.java1_21_1Starter();
   var pv=BlockPaletteValidator.validate(p.conversion().palette(),registry); if(!pv.valid())e.addAll(pv.errors());
