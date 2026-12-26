@@ -40,7 +40,7 @@ public final class MapSelectionPane extends BorderPane {
         map.getEngine().loadContent(html());
     }
 
-    private final class SelectionBridge {
+    public final class SelectionBridge {
         public void selectionChanged(double west, double south, double east, double north, int zoom) {
             try {
                 var selection = new MapSelection(new GeoBounds(west, south, east, north), zoom);
@@ -62,7 +62,7 @@ public final class MapSelectionPane extends BorderPane {
                 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
                 <style>html,body,#map{height:100%;width:100%;margin:0} .leaflet-container{font:13px sans-serif}</style>
                 </head><body><div id="map"></div><script>
-                const map=L.map('map').setView([35.18,136.90],13);
+                const map=L.map('map').setView([36.0,138.0],6);
                 L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{
                   minZoom:5,maxZoom:18,attribution:'<a href="https://www.gsi.go.jp/">国土地理院</a>'
                 }).addTo(map);
