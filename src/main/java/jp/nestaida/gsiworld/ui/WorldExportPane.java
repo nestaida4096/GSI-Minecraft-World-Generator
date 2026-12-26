@@ -7,20 +7,20 @@ import javafx.stage.DirectoryChooser;import java.nio.file.Path;import java.util.
 /** Export workflow from shared project state to an Anvil world directory. */
 public final class WorldExportPane extends VBox {
  private final ProjectState project;private final TextField worldName=new TextField("GSI World"),outputDirectory=new TextField();
- private final TextField minY=new TextField("-64"),maxY=new TextField("320");
- private final Label status=new Label("画像とレイヤーを設定してから生成前検証を実行してください。");
+ private final TextField minY=new TextField("-4096"),maxY=new TextField("4096");
+ private final Label status=new Label("地図上で矩形範囲を選択してから生成前検証を実行してください。");
  private final ProgressBar progress=new ProgressBar(0);private final Button export=new Button("ワールド生成"),cancel=new Button("キャンセル");
  private Task<Void> activeTask;
  public WorldExportPane(ProjectState project){
   this.project=java.util.Objects.requireNonNull(project);setSpacing(16);setPadding(new Insets(28));setStyle("-fx-background-color:#f4f6fb;");
   var title=new Label("Minecraft ワールド出力");title.setStyle("-fx-font-size:25px;-fx-font-weight:700;-fx-text-fill:#172033;");
-  var desc=new Label("画像変換結果と有効レイヤーをMinecraft Java 1.21.1のAnvil形式へ書き出します。");
+  var desc=new Label("選択範囲の地図タイルとDEMを統合し、標高0mをY=0とするAnvilワールドを出力します。");
   var choose=new Button("出力先を選択");choose.setOnAction(e->chooseDirectory());outputDirectory.setEditable(false);
   var location=new HBox(8,outputDirectory,choose);var heights=new HBox(10,new Label("最小Y"),minY,new Label("最大Y（未満）"),maxY);
   var validate=new Button("生成前検証");validate.setOnAction(e->preflight());export.setOnAction(e->startExport());
   cancel.setDisable(true);cancel.setOnAction(e->{if(activeTask!=null)activeTask.cancel(true);});
   var actions=new HBox(10,validate,export,cancel);progress.setMaxWidth(Double.MAX_VALUE);status.setWrapText(true);
-  var warning=new Label("DEM地形、建物、道路、鉄道の実データ統合は未完了です。現在の出力対象は読み込んだ画像とレイヤー構成のみです。");
+  var warning=new Label("重要：標準高さ範囲外を含むワールドを使用するには、Minecraft Java 1.21.1に対応した高さ制限拡張Modが必須です。Modなしでのロードは保証されません。地図タイル・DEM取得と地形出力は実装中です。");
   warning.setWrapText(true);warning.setStyle("-fx-text-fill:#92400e;-fx-background-color:#fef3c7;-fx-padding:12;-fx-background-radius:8;");
   getChildren().addAll(title,desc,caption("ワールド名"),worldName,caption("出力先フォルダー"),location,heights,actions,progress,status,warning);
   if(project.outputDirectory()!=null)outputDirectory.setText(project.outputDirectory().toString());
@@ -31,7 +31,7 @@ public final class WorldExportPane extends VBox {
  private void syncSettings(){project.setWorldName(worldName.getText().trim());project.setHeightRange(Integer.parseInt(minY.getText().trim()),Integer.parseInt(maxY.getText().trim()));
   if(!outputDirectory.getText().isBlank())project.setOutputDirectory(Path.of(outputDirectory.getText()));}
  private void preflight(){try{syncSettings();var e=WorldProjectValidator.validate(project);
-  status.setText(e.isEmpty()?"事前検証成功: "+project.sourceImage().getWidth()+" × "+project.sourceImage().getHeight()+" blocks / MAP_SURFACE Y="+project.mapSurfaceY()
+  status.setText(e.isEmpty()?"事前検証成功: 地理範囲 "+project.mapSelection().bounds()+" / Y=0=標高0m"
    :"生成できません:\n• "+String.join("\n• ",e));}catch(RuntimeException ex){status.setText("設定エラー: "+ex.getMessage());}}
  private void startExport(){try{syncSettings();var errors=WorldProjectValidator.validate(project);
   if(!errors.isEmpty()){status.setText("生成を中止しました:\n• "+String.join("\n• ",errors));return;}
