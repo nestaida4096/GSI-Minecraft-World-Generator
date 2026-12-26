@@ -14,7 +14,7 @@ java {
 
 javafx {
     version = "21.0.6"
-    modules = listOf("javafx.controls")
+    modules = listOf("javafx.controls", "javafx.web")
 }
 
 dependencies {
@@ -30,7 +30,7 @@ application { mainClass.set("jp.nestaida.gsiworld.App") }
 
 tasks.test { useJUnitPlatform() }
 
- tasks.withType<JavaCompile>().configureEach {
+tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.release.set(21)
 }
