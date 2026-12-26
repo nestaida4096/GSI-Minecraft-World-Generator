@@ -33,9 +33,9 @@ public final class ProjectedMosaicResampler {
                         lat(range.minY() * (double)mosaic.tileHeight(), range.zoom(), mosaic.tileHeight())),
                 project(projection, lon((range.maxX()+1.0)*mosaic.tileWidth(), range.zoom(), mosaic.tileWidth()),
                         lat(range.minY() * (double)mosaic.tileHeight(), range.zoom(), mosaic.tileHeight())),
-                project(projection, lon(range.minX() * (double)mosaic.tileWidth(), range.zoom()),
+                project(projection, lon(range.minX() * (double)mosaic.tileWidth(), range.zoom(), mosaic.tileWidth()),
                         lat((range.maxY()+1.0)*mosaic.tileHeight(), range.zoom(), mosaic.tileHeight())),
-                project(projection, lon((range.maxX()+1.0)*mosaic.tileWidth(), range.zoom()),
+                project(projection, lon((range.maxX()+1.0)*mosaic.tileWidth(), range.zoom(), mosaic.tileWidth()),
                         lat((range.maxY()+1.0)*mosaic.tileHeight(), range.zoom(), mosaic.tileHeight()))
         };
         double minE = Double.POSITIVE_INFINITY, maxE = Double.NEGATIVE_INFINITY;
@@ -54,14 +54,14 @@ public final class ProjectedMosaicResampler {
                 double easting = minE + (x + 0.5) * pixelSizeMetres;
                 ProjCoordinate geographic = projection.toWgs84(
                         new JapanPlaneProjection.MetricPoint(easting, northing, projection.epsg()));
-                double sx = (geographic.x + 180.0) / 360.0 * (1L << range.zoom()) * mosaic.tileWidth()
+                double sx = (geographic.x + 180.0) / 360.0 * (1L << range.zoom(), mosaic.tileWidth()) * mosaic.tileWidth()
                         - range.minX() * (double)mosaic.tileWidth() - 0.5;
-                double sy = mercatorY(geographic.y, range.zoom()) * mosaic.tileHeight()
+                double sy = mercatorY(geographic.y, range.zoom(), mosaic.tileWidth()) * mosaic.tileHeight()
                         - range.minY() * (double)mosaic.tileHeight() - 0.5;
                 output.setRGB(x, y, bilinear(input, sx, sy));
             }
         }
-        return new ProjectedRasterResult(output, minE, maxN, pixelSizeMetres, projection.epsg(), range.zoom());
+        return new ProjectedRasterResult(output, minE, maxN, pixelSizeMetres, projection.epsg(), range.zoom(), mosaic.tileWidth());
     }
 
     private static double[] project(JapanPlaneProjection projection, double lon, double lat) {
