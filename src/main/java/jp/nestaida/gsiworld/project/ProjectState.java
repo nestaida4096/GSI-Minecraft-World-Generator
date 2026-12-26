@@ -3,6 +3,7 @@ package jp.nestaida.gsiworld.project;
 import jp.nestaida.gsiworld.feature.WorldObjectSettings;
 import jp.nestaida.gsiworld.feature.WorldVerticalMapping;
 import jp.nestaida.gsiworld.gsi.MapSelection;
+import jp.nestaida.gsiworld.gsi.GsiDemRaster;
 import jp.nestaida.gsiworld.layer.*;
 import jp.nestaida.gsiworld.palette.BlockConversionSettings;
 import java.awt.image.BufferedImage;
@@ -12,7 +13,7 @@ import java.util.List;
 /** Shared mutable project model used by every workspace view and the exporter. */
 public final class ProjectState {
  private BufferedImage sourceImage; private String sourceImageName="";
- private MapSelection mapSelection;
+ private MapSelection mapSelection; private GsiDemRaster demRaster;
  private BlockConversionSettings conversion=BlockConversionSettings.natural1211();
  private LayerStack layers=defaultLayers();
  // Sea-level datum is immutable: elevation 0m maps to Minecraft Y=0.
@@ -24,6 +25,8 @@ public final class ProjectState {
  public synchronized void setSourceImage(BufferedImage image,String name){sourceImage=image;sourceImageName=name==null?"":name;}
  public synchronized String sourceImageName(){return sourceImageName;}
  public synchronized MapSelection mapSelection(){return mapSelection;}
+ public synchronized GsiDemRaster demRaster(){return demRaster;}
+ public synchronized void setDemRaster(GsiDemRaster raster){demRaster=java.util.Objects.requireNonNull(raster);}
  public synchronized void setMapSelection(MapSelection selection){mapSelection=java.util.Objects.requireNonNull(selection);}
  public synchronized BlockConversionSettings conversion(){return conversion;}
  public synchronized void setConversion(BlockConversionSettings v){if(v==null)throw new IllegalArgumentException("Conversion settings required");conversion=v;}
