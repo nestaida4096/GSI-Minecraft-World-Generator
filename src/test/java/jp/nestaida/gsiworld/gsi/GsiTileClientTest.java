@@ -72,7 +72,7 @@ class GsiTileClientTest {
 
         var result = client.fetch(GsiTileSource.STANDARD_MAP, new TileCoordinate(2, 1, 1));
         assertEquals(TileFetchResult.Status.DOWNLOADED, result.status());
-        assertNotEquals("corrupt", Files.readString(result.file()).substring(0, Math.min(7, Files.readString(result.file()).length())));
+        assertNotNull(ImageIO.read(result.file().toFile()));
     }
 
     private static byte[] png() throws IOException {
