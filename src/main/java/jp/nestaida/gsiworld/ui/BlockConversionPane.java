@@ -10,7 +10,6 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
-import javafx.stage.Window;
 import javax.imageio.ImageIO;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -18,7 +17,6 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.Map;
 import java.util.LinkedHashMap;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /** Interactive image-to-block preview and palette configuration pane. */
@@ -156,7 +154,7 @@ public final class BlockConversionPane extends BorderPane {
         var settings = new BlockConversionSettings(mode.getValue(), palette, dithering.getValue(), target);
         BufferedImage previewSource = scaledForPreview(source, 1200);
         status.setText("プレビュー変換中...");
-        activeTask = new Task<>() {
+        Task<PreviewData> task = new Task<>() {
             @Override protected PreviewData call() {
                 int width=previewSource.getWidth(), height=previewSource.getHeight();
                 int[] argb=new int[Math.multiplyExact(width,height)];
@@ -172,12 +170,13 @@ public final class BlockConversionPane extends BorderPane {
                             argb[y*width+x]=0xff000000|(entry.red()<<16)|(entry.green()<<8)|entry.blue();
                         }
                     }
-                });
+                }, this::isCancelled);
                 return new PreviewData(width,height,argb);
             }
         };
-        activeTask.setOnSucceeded(event -> {
-            PreviewData data=activeTask.getValue();
+        activeTask = task;
+        task.setOnSucceeded(event -> {
+            PreviewData data=task.getValue();
             WritableImage image=new WritableImage(data.width(),data.height());
             image.getPixelWriter().setPixels(0,0,data.width(),data.height(),
                     javafx.scene.image.PixelFormat.getIntArgbInstance(),data.argb(),0,data.width());
@@ -185,8 +184,8 @@ public final class BlockConversionPane extends BorderPane {
             status.setText("プレビュー完了: "+data.width()+" × "+data.height()+
                     " px（縮小表示。ワールド出力用の実変換とは別処理です）");
         });
-        activeTask.setOnFailed(event -> status.setText("変換エラー: "+activeTask.getException().getMessage()));
-        Thread worker=new Thread(activeTask,"gsi-block-preview");
+        task.setOnFailed(event -> status.setText("変換エラー: "+task.getException().getMessage()));
+        Thread worker=new Thread(task,"gsi-block-preview");
         worker.setDaemon(true);
         worker.start();
     }
