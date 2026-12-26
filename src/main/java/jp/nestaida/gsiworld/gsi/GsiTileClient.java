@@ -32,8 +32,11 @@ public final class GsiTileClient {
     public synchronized TileFetchResult fetch(GsiTileSource source, TileCoordinate tile) throws IOException, InterruptedException {
         String url = source.url(tile);
         Path target = cacheRoot.resolve(source.id()).resolve(Integer.toString(tile.zoom())).resolve(Integer.toString(tile.x())).resolve(tile.y()+"."+source.extension());
-        if (Files.isRegularFile(target) && isImage(target))
-            return new TileFetchResult(tile, TileFetchResult.Status.CACHE_HIT, target, Instant.now(), "cache");
+        if (Files.isRegularFile(target)) {
+            if (isImage(target))
+                return new TileFetchResult(tile, TileFetchResult.Status.CACHE_HIT, target, Instant.now(), "cache");
+            Files.delete(target); // Never preserve a corrupt cache entry as a future cache hit.
+        }
         Files.createDirectories(target.getParent());
         for (int attempt=1; attempt<=maxAttempts; attempt++) {
             waitForSlot();
@@ -52,9 +55,30 @@ public final class GsiTileClient {
                 return new TileFetchResult(tile, TileFetchResult.Status.DOWNLOADED, target, Instant.now(), "HTTP " + status);
             }
             if (status != 429 && status < 500) return new TileFetchResult(tile, TileFetchResult.Status.FAILED, null, Instant.now(), "HTTP " + status);
-            if (attempt < maxAttempts) Thread.sleep(Math.min(8000L, 500L << (attempt-1)));
+            if (attempt < maxAttempts) {
+                long backoff = Math.min(8000L, 500L << (attempt - 1));
+                long retryAfter = retryAfterMillis(response);
+                Thread.sleep(Math.max(backoff, retryAfter));
+            }
         }
         return new TileFetchResult(tile, TileFetchResult.Status.FAILED, null, Instant.now(), "Retry limit exceeded");
+    }
+
+    private static long retryAfterMillis(HttpResponse<?> response) {
+        var value = response.headers().firstValue("Retry-After");
+        if (value.isEmpty()) return 0L;
+        String header = value.get().trim();
+        try {
+            long seconds = Long.parseLong(header);
+            return Math.min(30_000L, Math.max(0L, seconds * 1000L));
+        } catch (NumberFormatException ignored) {
+            try {
+                var retryAt = java.time.ZonedDateTime.parse(header, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant();
+                return Math.min(30_000L, Math.max(0L, Duration.between(Instant.now(), retryAt).toMillis()));
+            } catch (java.time.DateTimeException invalidDate) {
+                return 0L;
+            }
+        }
     }
 
     private void waitForSlot() throws InterruptedException {
