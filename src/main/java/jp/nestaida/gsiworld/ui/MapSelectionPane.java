@@ -63,7 +63,7 @@ public final class MapSelectionPane extends BorderPane {
     private final Map<TileCoordinate, Integer> attempts = new ConcurrentHashMap<>();
 
     private int zoom = 6;
-    private double centerX = worldSize(zoom) * 138.0 / 360.0 + worldSize(zoom) / 2.0;
+    private double centerX = worldSize(zoom) * (138.0 + 180.0) / 360.0;
     private double centerY = latitudeToWorldY(36.0, zoom);
     private double pressX, pressY, lastX, lastY;
     private boolean dragging, selecting;
@@ -108,7 +108,7 @@ public final class MapSelectionPane extends BorderPane {
         // Capture navigation on the viewport rather than Canvas. Canvas picking differs
         // between JavaFX backends and may otherwise swallow drag gestures on transparent pixels.
         mapSurface.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> {
-            if (e.getTarget() != mapSurface || e.getButton() != MouseButton.PRIMARY) return;
+            if (e.getButton() != MouseButton.PRIMARY) return;
             var p = canvas.sceneToLocal(e.getSceneX(), e.getSceneY());
             pressX = lastX = p.getX();
             pressY = lastY = p.getY();
