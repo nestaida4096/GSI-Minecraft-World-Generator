@@ -81,7 +81,8 @@ public final class AnvilWorldExporter {
         document.put("verticalScale", "1 block = 1 metre");
         document.put("seaLevelMinecraftY", 0);
         document.put("elevationDatum", "Y=0 equals elevation 0 metres");
-        document.put("heightExpansionModRequired", true);
+        document.put("vanillaHeightRange", Map.of("minY", -64, "maxYExclusive", 320));
+        document.put("heightExpansionModRequired", settings.minY() < -64 || settings.maxYExclusive() > 320);
         document.put("heightExpansionModNote", "A Minecraft Java 1.21.1-compatible world-height expansion mod is required when the exported Y range exceeds vanilla limits. Loading without a compatible mod is unsupported.");
         document.put("generatedAt", Instant.now().toString());
         document.put("source", metadata);
