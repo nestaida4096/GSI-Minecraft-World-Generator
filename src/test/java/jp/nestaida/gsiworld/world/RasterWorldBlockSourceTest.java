@@ -36,4 +36,27 @@ class RasterWorldBlockSourceTest {
                 List.of(new BlockRow(1, new String[]{"minecraft:stone"})),
                 new LayerStack(List.of()), 64));
     }
+
+    @Test
+    void rejectsMapYThatDisagreesWithConfiguredSurfaceLayer() {
+        var layers = new LayerStack(List.of(
+                new LayerDefinition("bedrock", "Bedrock", LayerKind.BEDROCK, -64, 1, "minecraft:bedrock", true),
+                new LayerDefinition("foundation", "Foundation", LayerKind.FOUNDATION, -63, 126, "minecraft:stone", true),
+                new LayerDefinition("surface", "Map", LayerKind.MAP_SURFACE, 63, 1, "minecraft:grass_block", true)));
+        var rows = List.of(new BlockRow(0, new String[]{"minecraft:stone"}));
+        var error = assertThrows(IllegalArgumentException.class,
+                () -> new RasterWorldBlockSource(rows, layers, 64));
+        assertTrue(error.getMessage().contains("must equal"));
+    }
+
+    @Test
+    void rejectsLayerOverlapBeforeWorldExport() {
+        var layers = new LayerStack(List.of(
+                new LayerDefinition("bedrock", "Bedrock", LayerKind.BEDROCK, -64, 2, "minecraft:bedrock", true),
+                new LayerDefinition("foundation", "Foundation", LayerKind.FOUNDATION, -63, 127, "minecraft:stone", true),
+                new LayerDefinition("surface", "Map", LayerKind.MAP_SURFACE, 64, 1, "minecraft:grass_block", true)));
+        var rows = List.of(new BlockRow(0, new String[]{"minecraft:stone"}));
+        assertThrows(IllegalArgumentException.class,
+                () -> new RasterWorldBlockSource(rows, layers, 64));
+    }
 }
