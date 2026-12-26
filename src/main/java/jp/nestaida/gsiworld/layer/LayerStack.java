@@ -69,6 +69,19 @@ public record LayerStack(List<LayerDefinition> layers) {
         }
         return List.copyOf(issues);
     }
+    public List<LayerValidationIssue> validate(WorldHeightRange world, boolean requireContiguous,
+                                                jp.nestaida.gsiworld.palette.MinecraftBlockRegistry registry) {
+        var issues = new ArrayList<>(validate(world, requireContiguous));
+        if (registry == null) throw new IllegalArgumentException("Block registry is required");
+        for (var layer : layers) {
+            var palette = new jp.nestaida.gsiworld.palette.BlockPalette("layer-validation", List.of(
+                    new jp.nestaida.gsiworld.palette.PaletteEntry(layer.blockState(), 0, 0, 0)));
+            var validation = jp.nestaida.gsiworld.palette.BlockPaletteValidator.validate(palette, registry);
+            if (!validation.valid()) issues.add(error("INVALID_BLOCK_STATE", "Layer " + layer.name() + ": " + String.join("; ", validation.errors())));
+        }
+        return List.copyOf(issues);
+    }
+
     public Optional<String> blockStateAt(int y) {
         return layers.stream().filter(LayerDefinition::enabled)
                 .filter(layer->y>=layer.minY()&&y<layer.maxYExclusive())
