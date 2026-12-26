@@ -8,6 +8,11 @@ import java.util.function.Consumer;
 public final class BuildingShellRasterizer {
     private BuildingShellRasterizer() { }
 
+    public static void emit(BuildingFootprint building, WorldObjectSettings settings, Consumer<BlockPlacement> sink) {
+        if (settings == null) throw new IllegalArgumentException("Object settings are required");
+        if (settings.buildingsEnabled()) emit(building, sink);
+    }
+
     public static void emit(BuildingFootprint building, Consumer<BlockPlacement> sink) {
         if (building == null || sink == null) throw new IllegalArgumentException("Building and sink are required");
         var perimeter = new HashSet<GridPoint>();
