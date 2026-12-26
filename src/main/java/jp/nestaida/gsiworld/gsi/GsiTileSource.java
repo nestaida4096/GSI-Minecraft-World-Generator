@@ -9,6 +9,7 @@ public enum GsiTileSource {
     GsiTileSource(String id, String extension, String template) { this.id = id; this.extension = extension; this.template = template; }
     public String id() { return id; }
     public String extension() { return extension; }
+    public String urlTemplate() { return template; }
     public String attribution() { return "出典：国土地理院（" + id + "）"; }
     public String url(TileCoordinate tile) { return template.formatted(tile.zoom(), tile.x(), tile.y()); }
 }
