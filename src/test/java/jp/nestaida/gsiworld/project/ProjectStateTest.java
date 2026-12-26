@@ -1,35 +1,40 @@
 package jp.nestaida.gsiworld.project;
+
 import static org.junit.jupiter.api.Assertions.*;
-import jp.nestaida.gsiworld.layer.LayerDefinition;
 import jp.nestaida.gsiworld.layer.LayerKind;
-import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class ProjectStateTest {
  @TempDir Path temporary;
- @Test void defaultSurfaceAndElevationDatumShareOneMinecraftY(){
+
+ @Test void defaultSurfaceAndElevationDatumAreSeaLevelZero(){
   var project=new ProjectState();
-  assertEquals(64,project.mapSurfaceY());
-  assertEquals(64,project.verticalMapping().toMinecraftY(project.verticalMapping().datumElevationMeters()));
+  assertEquals(0,project.mapSurfaceY());
+  assertEquals(0,project.verticalMapping().toMinecraftY(0.0));
+  assertEquals(0,project.verticalMapping().datumMinecraftY());
  }
- @Test void preflightRejectsMissingImageAndOutputFolder(){
+
+ @Test void preflightRejectsMissingMapSelectionAndOutputFolder(){
   var errors=WorldProjectValidator.validate(new ProjectState());
-  assertTrue(errors.stream().anyMatch(s->s.contains("地図画像")));
-  assertTrue(errors.stream().anyMatch(s->s.contains("出力先")));
+  assertTrue(errors.stream().anyMatch(s->s.contains("矩形範囲")),String.join("\n",errors));
+  assertTrue(errors.stream().anyMatch(s->s.contains("出力先")),String.join("\n",errors));
  }
- @Test void preflightAcceptsAValidSmallImageProject(){
+
+ @Test void preflightRejectsExportUntilMapAndDemPipelinesAreReady(){
   var project=new ProjectState();
-  project.setSourceImage(new BufferedImage(2,2,BufferedImage.TYPE_INT_ARGB),"test.png");
   project.setOutputDirectory(temporary);
-  assertTrue(WorldProjectValidator.validate(project).isEmpty(),String.join("\n",WorldProjectValidator.validate(project)));
+  var errors=WorldProjectValidator.validate(project);
+  assertTrue(errors.stream().anyMatch(s->s.contains("矩形範囲")),String.join("\n",errors));
+  assertTrue(errors.stream().anyMatch(s->s.contains("DEM")),String.join("\n",errors));
  }
+
  @Test void preflightRejectsMapSurfaceDatumMismatch(){
   var project=new ProjectState();
   var surface=project.layers().layers().stream().filter(l->l.kind()==LayerKind.MAP_SURFACE).findFirst().orElseThrow();
   project.setLayers(project.layers().replace(surface.withVerticalRange(63,1)));
   var errors=WorldProjectValidator.validate(project);
-  assertTrue(errors.stream().anyMatch(s->s.contains("一致していません")));
+  assertTrue(errors.stream().anyMatch(s->s.contains("標高0m")),String.join("\n",errors));
  }
 }
